@@ -478,6 +478,24 @@
   .step-row .st span{font-size:12px;color:var(--ink-soft);line-height:1.4;}
   .step-row.done .st b{text-decoration:line-through;color:var(--ink-soft);}
   .step-row button{border:none;background:var(--teal);color:#fff;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+  .debt-note{font-size:12px;color:var(--ink-soft);margin-top:10px;line-height:1.5;background:var(--teal-soft);border-radius:10px;padding:8px 10px;}
+  .snap-list .snap-row{align-items:center;gap:8px;}
+  .snap-vals{flex:1;text-align:right;min-width:0;}
+  .snap-del{background:none;border:none;color:#C9C2B0;font-size:15px;padding:8px 6px;cursor:pointer;border-radius:8px;flex-shrink:0;}
+  .snap-del:hover{color:var(--coral);}
+  .yr-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .yr-table{border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums;min-width:100%;}
+  .yr-table th,.yr-table td{padding:8px 10px;text-align:right;white-space:nowrap;border-top:1px solid var(--line);}
+  .yr-table thead th{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;border-top:none;}
+  .yr-table tbody th,.yr-table thead th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;border-right:1px solid var(--line);}
+  .yr-table thead th:first-child{z-index:2;}
+  .yr-table td.yr-tot{font-weight:700;background:var(--teal-soft);}
+  .yr-table tr.yr-inc td{color:#9c7419;} .yr-table tr.yr-exp td{color:#C0432E;} .yr-table tr.yr-sav td{color:var(--teal-dark);}
+  .yr-table td.neg{color:#C0432E;} .yr-table td.pos{color:var(--teal-dark);}
+  .yr-table tr.yr-sec th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);background:var(--bg);}
+  .yr-table td.yr-empty{color:#C9C2B0;}
+  .yr-btn{width:40px;height:40px;border-radius:10px;border:none;background:var(--teal-soft);color:var(--teal-dark);font-size:18px;cursor:pointer;}
+  .yr-btn[disabled]{opacity:.35;cursor:default;}
 </style>
 </head>
 <body data-tab="overview">
@@ -572,6 +590,12 @@
     <div class="card">
       <div class="card-head"><h2>Left over</h2><span class="eyebrow">Income − expenses − savings</span></div>
       <div class="card-total" id="balanceRow" style="border-top:none;"><span>Balance</span><span id="balanceTotal">0</span></div>
+    </div>
+
+    <div class="card" id="txCard">
+      <div class="card-head"><h2>🔄 Transactions</h2><span class="eyebrow" id="txEyebrow"></span></div>
+      <div id="txList"></div>
+      <div class="tips-note" style="padding:8px 18px 14px;margin:0;">Tap one to change its category, amount or note, or to remove it, and the totals above follow. Statements imported before this version were not kept line by line, so they won't be listed.</div>
     </div>
   </div>
 
@@ -680,6 +704,14 @@
       <div class="card-head"><h2>💳 Debts &amp; loans</h2><span class="eyebrow" id="debtsEyebrow"></span></div>
       <div id="debtsList"></div>
       <div class="add-row" data-add="debts">+ add debt</div>
+      <label style="display:flex;gap:8px;align-items:flex-start;padding:12px 18px 6px;font-size:12.5px;line-height:1.45;cursor:pointer;color:var(--ink-soft);">
+        <input type="checkbox" id="debtAutoToggle" style="width:18px;height:18px;margin-top:1px;flex-shrink:0;">
+        <span>When I start a new month, update my debt balances automatically: add the month's interest, then take off the minimum payment. You can undo it, and you can still type in your real balance at any time.</span>
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;padding:4px 18px 6px;font-size:12.5px;line-height:1.45;cursor:pointer;color:var(--ink-soft);">
+        <input type="checkbox" id="debtExpenseToggle" style="width:18px;height:18px;margin-top:1px;flex-shrink:0;">
+        <span>Also add each month's debt payments to that month's expenses, under "Debt payments". Turn this off if you already log your repayments in an expense line.</span>
+      </label>
       <div id="debtSummary" style="padding:14px 18px 4px;border-top:1px solid var(--line);">
         <div class="stat-grid" id="debtStats" style="margin-bottom:12px;"></div>
         <label style="font-size:12px;color:var(--ink-soft);display:block;margin-bottom:6px;">Extra you could pay each month</label>
@@ -702,6 +734,21 @@
   </div>
 
   <div class="panel" id="panel-trends">
+    <div class="card" id="yearCard">
+      <div class="card-head"><h2>🗓️ Year at a glance</h2><span class="eyebrow" id="yearEyebrow"></span></div>
+      <div style="padding:0 18px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="yr-btn" id="yrPrev" aria-label="Previous year">‹</button>
+        <span id="yrLabel" style="font-family:'Baloo 2',sans-serif;font-weight:600;font-size:17px;min-width:84px;text-align:center;"></span>
+        <button class="yr-btn" id="yrNext" aria-label="Next year">›</button>
+        <div class="seg" id="yrMode" style="flex:1;min-width:210px;"><button data-mode="calendar" class="active">Calendar year</button><button data-mode="tax">UK tax year</button></div>
+      </div>
+      <div class="yr-scroll" id="yrTable"></div>
+      <div class="yr-scroll" id="yrCats" style="margin-top:6px;"></div>
+      <div style="padding:10px 18px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+        <span class="tips-note" id="yrNote" style="margin:0;flex:1;min-width:200px;"></span>
+        <button id="yrCsv" style="background:var(--teal);color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;">Save as CSV</button>
+      </div>
+    </div>
     <div class="card">
       <div class="card-head"><h2>📈 Income, expenses &amp; savings</h2><span class="eyebrow">Across recorded months</span></div>
       <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
@@ -792,6 +839,10 @@
       </label>
     </div>
     <div class="row">
+      <div><div class="label">Delete a month</div><div class="desc" id="delMonthDesc"></div></div>
+      <button class="action danger" id="delMonthBtn">Delete…</button>
+    </div>
+    <div class="row">
       <div><div class="label">Import Revolut transactions</div><div class="desc">Upload a statement CSV from Revolut (Accounts → Statement → CSV)</div></div>
       <label class="action secondary" style="cursor:pointer;">Choose CSV
         <input type="file" id="revolutInput" accept=".csv,text/csv" style="display:none;">
@@ -837,6 +888,25 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;flex-wrap:wrap;">
       <span style="font-size:12px;color:var(--ink-soft);" id="importSummary"></span>
       <button class="action" id="confirmImportBtn">Add to budget</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT TRANSACTION -->
+<div class="modal-backdrop" id="txBackdrop">
+  <div class="modal" style="max-width:420px;">
+    <button class="close-x" id="closeTx" aria-label="Close">✕</button>
+    <h2>Edit transaction</h2>
+    <div id="txMeta" style="font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.5;"></div>
+    <input type="text" id="txDesc" class="pw-input" placeholder="Description" autocomplete="off">
+    <input type="number" inputmode="decimal" step="any" id="txAmount" class="pw-input" placeholder="Amount">
+    <div class="qa-label">Category</div>
+    <select id="txCategory" class="pw-input" style="margin-top:6px;"></select>
+    <input type="text" id="txNewCat" class="pw-input" placeholder="New category name" style="display:none;" autocomplete="off">
+    <div id="txError" style="color:#C0432E;font-size:12.5px;font-weight:600;min-height:18px;margin-top:8px;"></div>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:6px;">
+      <button class="action danger" id="txDelete">Delete</button>
+      <div style="display:flex;gap:8px;"><button class="action secondary" id="txCancel">Cancel</button><button class="action" id="txSave">Save</button></div>
     </div>
   </div>
 </div>
@@ -890,7 +960,7 @@
 
 <script>
 const CUR_SYMBOLS = {'£':'£', '$':'$', N:'₦', '€':'€'};
-const APP_VERSION = '2026.10.8 · Quick add, collapsible cards, easier navigation';
+const APP_VERSION = '2026.11.2 · Safer restore, delete a month, transaction list';
 const STORAGE_KEY = 'ledger-data-v2';
 const OLD_STORAGE_KEY = 'finance-data';
 
@@ -932,7 +1002,7 @@ const DEFAULT_TAX_SETTINGS = () => ({
 });
 
 let data = null;
-let welcomeSteps = [], undoTimer = null;   // declared up here because the first screen draw already uses them
+let welcomeSteps = [], undoTimer = null, undoStack = [], showAllSnaps = false;   // declared up here because the first screen draw already uses them
 let saveTimer = null;
 let doughnutChart = null, trendChart = null, netWorthChart = null;
 
@@ -968,6 +1038,10 @@ function freshData(){
   return d;
 }
 function normalizeData(d){
+  // repair damaged or hand-edited data (for example a backup with no months, or a current month that isn't in it)
+  if(!d.months || typeof d.months !== 'object') d.months = {};
+  if(!Object.keys(d.months).length) d.months[monthKeyNow()] = DEFAULT_MONTH();
+  if(!d.months[d.currentMonthKey]) d.currentMonthKey = Object.keys(d.months).sort().pop();
   if(!d.assetSnapshots) d.assetSnapshots = [];
   if(!d.categoryRules) d.categoryRules = {};
   if(!d.primaryCurrency) d.primaryCurrency = '£';
@@ -997,9 +1071,17 @@ function normalizeData(d){
     const cut = cutoff.getFullYear() + '-' + String(cutoff.getMonth() + 1).padStart(2, '0');
     Object.keys(d.billsPaid).forEach(k => { const [id, ym] = k.split('|'); if(!ids.has(id) || ym < cut) delete d.billsPaid[k]; });
   }
-  d.debts.forEach(r => { if(!r.cur) r.cur = d.primaryCurrency || '£'; ['balance','rate','minPayment'].forEach(k => { if(typeof r[k] !== 'number') r[k] = 0; }); });
+  if(typeof d.debtAuto !== 'boolean') d.debtAuto = true;     // update debt balances when a new month is started
+  const latestMonth = Object.keys(d.months).sort().pop() || '';
+  d.debts.forEach(r => {
+    if(!r.cur) r.cur = d.primaryCurrency || '£';
+    ['balance','rate','minPayment'].forEach(k => { if(typeof r[k] !== 'number') r[k] = 0; });
+    if(!r.appliedMonth) r.appliedMonth = latestMonth;         // the month this balance is up to date for
+  });
   d.goals.forEach(r => { ['target','saved'].forEach(k => { if(typeof r[k] !== 'number') r[k] = 0; }); if(typeof r.date !== 'string') r.date = ''; });
-  ensureIds(d.debts); ensureIds(d.goals);
+  if(typeof d.debtToExpenses !== 'boolean') d.debtToExpenses = true;   // add each month's debt payments to that month's expenses
+  d.goals.forEach(r => { if(typeof r.link !== 'string') r.link = ''; });
+  ensureIds(d.debts); ensureIds(d.goals); ensureIds(d.assetSnapshots);
   if(typeof d.taxSettings.niMainRate !== 'number'){
     const keep = d.taxSettings;
     d.taxSettings = Object.assign(DEFAULT_TAX_SETTINGS(), keep);
@@ -1209,6 +1291,7 @@ document.getElementById('nextMonth').addEventListener('click', () => {
 document.getElementById('createMonthBtn').addEventListener('click', () => {
   const val = document.getElementById('newMonthInput').value;
   if(!val) return;
+  let debtResult = { changed: [], touched: [] };
   if(!data.months[val]){
     const keys = sortedMonthKeys();
     const latest = keys.length ? data.months[keys[keys.length-1]] : null;
@@ -1224,10 +1307,27 @@ document.getElementById('createMonthBtn').addEventListener('click', () => {
       data.months[val] = DEFAULT_MONTH();
       ensureIds(data.months[val].income); ensureIds(data.months[val].expenses); ensureIds(data.months[val].savings);
     }
+    debtResult = applyDebtMonthly(val);
   }
   data.currentMonthKey = val;
   scheduleSave(); render();
   document.getElementById('addMonthForm').classList.remove('show');
+  if(debtResult.changed.length){
+    const c = debtResult.changed, ex = debtResult.expense;
+    let text = c.length === 1
+      ? `${c[0].d.label || 'Debt'}: ${CUR_SYMBOLS[c[0].d.cur] || ''}${fmt(c[0].before)} → ${CUR_SYMBOLS[c[0].d.cur] || ''}${fmt(c[0].d.balance)}`
+      : `${c.length} debt balances updated for ${monthLabel(val)}`;
+    if(ex) text += ` · ${fmtP(ex.total)} added to expenses`;
+    showUndo(text, () => {
+      c.forEach(x => { x.d.balance = x.before; x.d.lastUpdate = x.prevUpdate; });   // keep the marker moved on, so skipping one month doesn't get caught up later
+      if(ex){
+        ex.row.amount = ex.prev;
+        if(ex.created && ex.row.amount <= 0){ const k = ex.month.expenses.indexOf(ex.row); if(k > -1) ex.month.expenses.splice(k, 1); }
+        const ids = new Set(ex.txs.map(t => t.id)); data.transactions = data.transactions.filter(t => !ids.has(t.id));
+      }
+      scheduleSave(); render();
+    }, 10000);
+  }
 });
 
 function renderSimpleTable(key, tbodyId){
@@ -1683,7 +1783,7 @@ document.getElementById('snapshotBtn').addEventListener('click', () => {
   const debtTotals = {};
   data.debts.forEach(d => { const c = d.cur || data.primaryCurrency || '£'; debtTotals[c] = (debtTotals[c]||0) + (Number(d.balance)||0); });
   const w = wealthTotals(), complete = !w.missing.length;     // a combined figure is only recorded when every currency has a rate
-  data.assetSnapshots.push({ date: new Date().toISOString().slice(0,10), totals, debtTotals,
+  data.assetSnapshots.push({ id: uid(), date: new Date().toISOString().slice(0,10), totals, debtTotals,
     assetsCombined: complete ? w.assets : null, debtsCombined: complete ? w.debts : null, combined: complete ? w.net : null,
     primary: data.primaryCurrency });
   data.assetSnapshots.sort((a,b)=> a.date.localeCompare(b.date));
@@ -1696,9 +1796,10 @@ function renderAssetsPanel(){
   if(data.assetSnapshots.length === 0){
     list.innerHTML = '<div class="empty">no snapshots yet — tap "Save snapshot" above whenever you want to log a net-worth point in time</div>';
   } else {
-    list.innerHTML = [...data.assetSnapshots].reverse().slice(0,8).map(s => `
-      <div class="snap-row"><span>${s.date}</span><span>${Object.entries(s.totals).map(([c,v])=>`${CUR_SYMBOLS[c]||''}${fmt(v)}`).join('  ·  ')}${s.combined != null ? `  ·  net ${CUR_SYMBOLS[s.primary]||s.primary||''}${fmt(s.combined)}` : ''}${s.debtsCombined > 0 ? `  ·  owed ${CUR_SYMBOLS[s.primary]||s.primary||''}${fmt(s.debtsCombined)}` : ''}</span></div>
-    `).join('');
+    const all = [...data.assetSnapshots].reverse(), shown = showAllSnaps ? all : all.slice(0, 8);
+    list.innerHTML = shown.map(s => `
+      <div class="snap-row"><span>${s.date}</span><span class="snap-vals">${Object.entries(s.totals).map(([c,v])=>`${CUR_SYMBOLS[c]||''}${fmt(v)}`).join('  ·  ')}${s.combined != null ? `  ·  net ${CUR_SYMBOLS[s.primary]||s.primary||''}${fmt(s.combined)}` : ''}${s.debtsCombined > 0 ? `  ·  owed ${CUR_SYMBOLS[s.primary]||s.primary||''}${fmt(s.debtsCombined)}` : ''}</span><button class="snap-del" data-snapdel="${s.id}" aria-label="Delete snapshot from ${s.date}">✕</button></div>
+    `).join('') + (all.length > 8 ? `<button class="tax-toggle-btn" id="snapMore" style="margin-top:8px;">${showAllSnaps ? 'Show fewer' : 'Show all ' + all.length}</button>` : '');
   }
 }
 
@@ -1786,9 +1887,68 @@ function debtRowHtml(r){
         <label>Interest rate (APR %)<input type="number" inputmode="decimal" step="any" placeholder="0" value="${r.rate||''}" ${f('rate')}></label>
         <label>Minimum / month<input type="number" inputmode="decimal" step="any" placeholder="0" value="${r.minPayment||''}" ${f('minPayment')}></label>
       </div>
+      ${debtNoteHtml(r)}
     </div>`;
 }
+function debtNoteHtml(r){
+  const u = r.lastUpdate;
+  if(!u) return '';
+  const sym = CUR_SYMBOLS[r.cur] || '';
+  return `<div class="debt-note">${monthLabel(u.month)}: ${sym}${fmt(u.before)} → <b>${sym}${fmt(u.after)}</b>${u.after <= 0 ? ' 🎉 paid off' : ''}
+    (${u.interest > 0 ? `interest +${sym}${fmt(u.interest)}, ` : ''}paid −${sym}${fmt(u.paid)})</div>`;
+}
+
+/* new month => each debt gets the month's interest, then the minimum payment comes off */
+function monthsBetween(a, b){
+  const [ay, am] = a.split('-').map(Number), [by, bm] = b.split('-').map(Number);
+  return (by - ay) * 12 + (bm - am);
+}
+function applyDebtMonthly(newKey){
+  const changed = [], touched = [];
+  let expense = null;
+  const r2 = (x) => Math.round(x * 100) / 100;
+  data.debts.forEach(d => {
+    if(!d.appliedMonth || newKey <= d.appliedMonth) return;    // only ever moves forward, never for an older month
+    const prevApplied = d.appliedMonth, prevUpdate = d.lastUpdate, before = Number(d.balance) || 0;
+    touched.push({ d, prevApplied });
+    const n = Math.min(600, monthsBetween(d.appliedMonth, newKey));
+    d.appliedMonth = newKey;
+    if(!data.debtAuto || before <= 0 || !(n > 0)) return;       // switched off, or nothing owed: just move the marker on
+    let bal = before, interest = 0, paid = 0, lastPay = 0;
+    for(let i = 0; i < n; i++){
+      const int = bal > 0.005 ? bal * (Number(d.rate) || 0) / 1200 : 0; bal += int; interest += int;
+      const pay = bal > 0.005 ? Math.min(Number(d.minPayment) || 0, bal) : 0; bal -= pay; paid += pay; lastPay = pay;
+    }
+    d.balance = r2(Math.max(0, bal));
+    d.lastUpdate = { month: newKey, before: r2(before), interest: r2(interest), paid: r2(paid), after: d.balance };
+    changed.push({ d, before, prevUpdate, lastPay: r2(lastPay) });
+  });
+  // this new month's share of those payments is also an expense (months skipped over don't exist, so only the latest one counts)
+  const month = data.months[newKey];
+  if(data.debtAuto && data.debtToExpenses && month && changed.length){
+    let total = 0; const txs = [];
+    changed.forEach(c => {
+      const conv = toPrimary(c.lastPay, c.d.cur);
+      if(conv !== null && conv > 0){
+        total += conv;
+        txs.push({ id: uid(), key: 'auto|' + uid(), date: newKey + '-01', description: 'Payment: ' + (c.d.label || 'debt'), amount: r2(conv),
+          dir: 'out', section: 'expenses', category: DEBT_EXPENSE_LABEL, monthKey: newKey, source: 'auto' });
+      }
+    });
+    if(total > 0){
+      let row = month.expenses.find(r => r.label === DEBT_EXPENSE_LABEL), created = false;
+      if(!row){ row = { id: uid(), label: DEBT_EXPENSE_LABEL, amount: 0, limit: 0 }; month.expenses.push(row); created = true; }
+      const prev = Number(row.amount) || 0;
+      row.amount = r2(prev + total);
+      data.transactions.push(...txs);
+      expense = { row, created, prev, txs, month, total: r2(total) };
+    }
+  }
+  return { changed, touched, expense };
+}
 function renderDebtsPanel(){
+  document.getElementById('debtAutoToggle').checked = !!data.debtAuto;
+  document.getElementById('debtExpenseToggle').checked = !!data.debtToExpenses;
   const list = document.getElementById('debtsList');
   list.innerHTML = data.debts.length ? data.debts.map(debtRowHtml).join('')
     : '<div class="empty">No debts logged. Add credit cards, loans or overdrafts to see them in your net worth and get a payoff estimate.</div>';
@@ -1832,15 +1992,43 @@ function renderDebtSummary(){
   if(missing) html += `<br><span style="color:#C0432E;">Some debts are in a currency with no exchange rate set, so they're left out of these figures.</span>`;
   document.getElementById('debtProjection').innerHTML = html;
 }
+document.getElementById('debtAutoToggle').addEventListener('change', (e) => { data.debtAuto = e.target.checked; scheduleSave(); });
+document.getElementById('debtExpenseToggle').addEventListener('change', (e) => { data.debtToExpenses = e.target.checked; scheduleSave(); });
+document.getElementById('snapList').addEventListener('click', (e) => {
+  if(e.target.closest('#snapMore')){ showAllSnaps = !showAllSnaps; renderAssetsPanel(); return; }
+  const id = e.target.closest('[data-snapdel]')?.dataset.snapdel;
+  if(!id) return;
+  const idx = data.assetSnapshots.findIndex(x => x.id === id);
+  if(idx < 0) return;
+  const removed = data.assetSnapshots.splice(idx, 1)[0];
+  scheduleSave(); renderAssetsPanel(); renderTrends();
+  showUndo(`Deleted the snapshot from ${removed.date}`, () => {
+    data.assetSnapshots.splice(Math.min(idx, data.assetSnapshots.length), 0, removed);
+    scheduleSave(); renderAssetsPanel(); renderTrends();
+  });
+});
 document.getElementById('debtExtra').addEventListener('input', (e) => {
   data.debtExtra = e.target.value === '' ? 0 : Number(e.target.value);
   renderDebtSummary(); scheduleSave();
 });
 
 /* goals */
+function savingsLabels(){
+  const out = new Set();
+  Object.values(data.months).forEach(m => m.savings.forEach(r => { if((r.label || '').trim()) out.add(r.label.trim()); }));
+  return [...out];
+}
+function goalContribution(link){
+  if(!link) return 0;
+  let t = 0;
+  Object.values(data.months).forEach(m => m.savings.forEach(r => { if((r.label || '').trim() === link) t += Number(r.amount) || 0; }));
+  return t;
+}
+function goalSaved(r){ return (Number(r.saved) || 0) + goalContribution(r.link); }   // what you typed + what your linked savings line has added
 function goalProgressHtml(r){
-  const target = Number(r.target)||0, saved = Number(r.saved)||0;
-  if(target <= 0) return '<div class="sub">Set a target amount to track your progress.</div>';
+  const target = Number(r.target)||0, saved = goalSaved(r);
+  const linkNote = r.link ? `<div class="sub">Includes <b>${fmtP(goalContribution(r.link))}</b> from your "${escapeHtml(r.link)}" savings lines.</div>` : '';
+  if(target <= 0) return '<div class="sub">Set a target amount to track your progress.</div>' + linkNote;
   const pct = Math.min(100, saved / target * 100), left = Math.max(0, target - saved);
   let note;
   if(left <= 0) note = '🎉 Goal reached!';
@@ -1856,10 +2044,12 @@ function goalProgressHtml(r){
     }
   }
   return `<div class="line"><span>${fmtP(saved)} of ${fmtP(target)}</span><span>${Math.round(pct)}%</span></div>
-    <div class="budget-track"><div class="budget-fill" style="width:${pct}%"></div></div><div class="sub">${note}</div>`;
+    <div class="budget-track"><div class="budget-fill" style="width:${pct}%"></div></div><div class="sub">${note}</div>${linkNote}`;
 }
 function goalRowHtml(r){
   const f = (field) => `data-key="goals" data-id="${r.id}" data-field="${field}"`;
+  const labels = savingsLabels(); if(r.link && !labels.includes(r.link)) labels.push(r.link);
+  const opts = '<option value="">Don\'t link</option>' + labels.map(l => `<option value="${escapeAttr(l)}" ${l === r.link ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
   return `
     <div class="fin-row">
       <div class="fin-top">
@@ -1867,8 +2057,9 @@ function goalRowHtml(r){
         <button class="delbtn" data-del="goals" data-id="${r.id}" aria-label="Remove goal">✕</button>
       </div>
       <div class="fin-fields">
-        <label>Saved so far<input type="number" inputmode="decimal" step="any" placeholder="0" value="${r.saved||''}" ${f('saved')}></label>
+        <label>${r.link ? 'Saved before linking' : 'Saved so far'}<input type="number" inputmode="decimal" step="any" placeholder="0" value="${r.saved||''}" ${f('saved')}></label>
         <label>Target<input type="number" inputmode="decimal" step="any" placeholder="0" value="${r.target||''}" ${f('target')}></label>
+        <label class="wide">Add my savings from this line, every month<select ${f('link')}>${opts}</select></label>
         <label class="wide">Target date (optional)<input type="date" value="${escapeAttr(r.date||'')}" ${f('date')}></label>
       </div>
       <div class="goal-prog" data-goal="${r.id}">${goalProgressHtml(r)}</div>
@@ -1879,7 +2070,7 @@ function updateGoalProgress(){
     const el = document.querySelector(`[data-goal="${r.id}"]`);
     if(el) el.innerHTML = goalProgressHtml(r);
   });
-  const t = data.goals.reduce((a, r) => a + (Number(r.target)||0), 0), sv = data.goals.reduce((a, r) => a + Math.min(Number(r.saved)||0, Number(r.target)||0), 0);
+  const t = data.goals.reduce((a, r) => a + (Number(r.target)||0), 0), sv = data.goals.reduce((a, r) => a + Math.min(goalSaved(r), Number(r.target)||0), 0);
   document.getElementById('goalsEyebrow').textContent = t > 0 ? `${fmtP(sv)} of ${fmtP(t)}` : '';
 }
 function renderGoalsPanel(){
@@ -1901,6 +2092,7 @@ document.addEventListener('input', (e) => {
 
 /* ---------- recurring bills + due-date reminders ---------- */
 const DAY_MS = 86400000;
+const DEBT_EXPENSE_LABEL = 'Debt payments';
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function clampDay(y, m, day){ return Math.min(Math.max(1, Math.floor(Number(day)) || 1), new Date(y, m + 1, 0).getDate()); }
@@ -2016,11 +2208,11 @@ function runSearch(raw){
     });
   });
   data.transactions.forEach(t => {
-    if(hit(t.description, t.amount) || hit(t.category, 0)) out.push({ ico:'🔄', title: t.description, sub: `${t.date} · ${t.category} · ${t.source === 'manual' ? 'added by you' : 'imported'}`, amount: t.amount, dir: t.dir, month: t.monthKey, tab: 'budget', ord: t.date });
+    if(hit(t.description, t.amount) || hit(t.category, 0)) out.push({ ico:'🔄', title: t.description, sub: `${t.date} · ${t.category} · ${txSourceLabel(t)}`, amount: t.amount, dir: t.dir, month: t.monthKey, tab: 'budget', ord: t.date });
   });
   data.assets.forEach(a => { if(Number(a.amount) > 0 && hit(a.label, a.amount)) out.push({ ico:'🏦', title: a.label, sub: 'Account', amount: a.amount, cur: a.cur, tab: 'assets', ord: '0' }); });
   data.debts.forEach(d => { if(hit(d.label, d.balance, d.minPayment)) out.push({ ico:'💳', title: d.label || 'Debt', sub: 'Debt', amount: d.balance, cur: d.cur, dir:'out', tab: 'assets', ord: '0' }); });
-  data.goals.forEach(g => { if(hit(g.label, g.target, g.saved)) out.push({ ico:'🎯', title: g.label || 'Goal', sub: 'Savings goal', amount: g.target, tab: 'assets', ord: '0' }); });
+  data.goals.forEach(g => { if(hit(g.label, g.target, goalSaved(g))) out.push({ ico:'🎯', title: g.label || 'Goal', sub: 'Savings goal', amount: g.target, tab: 'assets', ord: '0' }); });
   data.bills.forEach(b => { if(hit(b.label, b.amount)) out.push({ ico:'📌', title: b.label || 'Bill', sub: `Bill · ${b.freq === 'yearly' ? 'every year' : 'every month'}, day ${b.day}`, amount: b.amount, dir:'out', tab: 'budget', ord: '0' }); });
   // most recent first (month keys / dates sort as text), then the non-dated items
   out.sort((a, b) => (b.ord > a.ord) - (b.ord < a.ord));
@@ -2147,7 +2339,223 @@ document.getElementById('fxAutoToggle').addEventListener('change', (e) => {
   if(data.fxAuto) fetchLiveRates();
 });
 
+/* ---------- year at a glance ---------- */
+let yearMode = 'calendar', yearStart = null;
+try{ yearMode = localStorage.getItem('ledger-year-mode') === 'tax' ? 'tax' : 'calendar'; }catch(e){}
+function startYearOf(key, mode){ const [y, m] = key.split('-').map(Number); return mode === 'tax' ? (m >= 4 ? y : y - 1) : y; }
+function yearKeys(mode, start){
+  const pad = (m) => String(m).padStart(2, '0'), keys = [];
+  if(mode === 'tax'){ for(let m = 4; m <= 12; m++) keys.push(`${start}-${pad(m)}`); for(let m = 1; m <= 3; m++) keys.push(`${start + 1}-${pad(m)}`); }
+  else for(let m = 1; m <= 12; m++) keys.push(`${start}-${pad(m)}`);
+  return keys;
+}
+function yearLabelText(mode, start){ return mode === 'tax' ? `${start}/${String(start + 1).slice(2)}` : String(start); }
+function yearsAvailable(){ return [...new Set(Object.keys(data.months).map(k => startYearOf(k, yearMode)))].sort((a, b) => a - b); }
+function yearData(){
+  const keys = yearKeys(yearMode, yearStart), rec = keys.map(k => data.months[k] || null);
+  const col = (fn) => rec.map(m => m ? fn(m) : null);
+  const total = (arr) => arr.reduce((a, v) => a + (v || 0), 0);
+  const active = rec.filter(m => m && (sum(m.income) + sum(m.expenses) + sum(m.savings)) > 0).length;
+  const row = (label, cls, vals) => ({ label, cls, vals, total: total(vals), avg: active ? total(vals) / active : null });
+  const inc = col(m => sum(m.income)), exp = col(m => sum(m.expenses)), sav = col(m => sum(m.savings));
+  const left = rec.map((m, i) => m ? inc[i] - exp[i] - sav[i] : null);
+  const rows = [row('Income', 'inc', inc), row('Expenses', 'exp', exp), row('Savings', 'sav', sav), row('Left over', 'left', left)];
+  const tInc = total(inc), tSav = total(sav);
+  const rate = { label: 'Savings rate', vals: inc.map((v, i) => v === null ? null : (v > 0 ? sav[i] / v * 100 : null)),
+    total: tInc > 0 ? tSav / tInc * 100 : null, avg: tInc > 0 ? tSav / tInc * 100 : null };
+  const hasPay = rec.some(m => m && m.payslips && m.payslips.some(p => Number(p.gross) > 0));
+  const pay = hasPay ? [
+    row('Gross pay', 'pay', col(m => m.payslips.reduce((a, p) => a + (Number(p.gross)||0), 0))),
+    row('Deductions', 'pay', col(m => m.payslips.reduce((a, p) => a + (Number(p.deductions)||0), 0))),
+    row('Take-home', 'pay', col(m => m.payslips.reduce((a, p) => a + (Number(p.gross)||0) - (Number(p.deductions)||0), 0)))
+  ] : [];
+  const cats = {};
+  rec.forEach((m, i) => { if(m) m.expenses.forEach(r => {
+    const label = (r.label || '').trim() || 'Unnamed'; if(!cats[label]) cats[label] = Array(12).fill(null);
+    cats[label][i] = (cats[label][i] || 0) + (Number(r.amount) || 0);
+  }); });
+  const catRows = Object.keys(cats).map(l => row(l, 'cat', cats[l])).filter(r => r.total > 0).sort((a, b) => b.total - a.total);
+  return { keys, rows, rate, pay, catRows, active };
+}
+function yrCell(v, pct, extra){
+  if(v === null || v === undefined) return '<td class="yr-empty">·</td>';
+  const body = pct ? Math.round(v) + '%' : (v === 0 ? '–' : Math.round(v).toLocaleString());
+  const cls = [(!pct && v === 0) ? 'yr-empty' : '', extra || ''].filter(Boolean).join(' ');
+  return `<td${cls ? ` class="${cls}"` : ''}>${body}</td>`;
+}
+function yrTableHtml(keys, rows, firstHead){
+  const head = `<thead><tr><th>${firstHead}</th>${keys.map(k => `<th>${MONTH_NAMES[Number(k.slice(5)) - 1]}</th>`).join('')}<th>Total</th><th>Avg</th></tr></thead>`;
+  const body = rows.map(r => {
+    const sign = (v) => (r.cls === 'left' && v) ? (v < 0 ? 'neg' : 'pos') : '';
+    const fmtN = (v) => v === null ? '·' : (r.pct ? Math.round(v) + '%' : Math.round(v).toLocaleString());
+    return `<tr class="yr-${r.cls || ''}"><th>${escapeHtml(r.label)}</th>${r.vals.map(v => yrCell(v, r.pct, sign(v))).join('')}` +
+      `<td class="yr-tot">${fmtN(r.total)}</td><td>${fmtN(r.avg)}</td></tr>`;
+  }).join('');
+  return `<table class="yr-table">${head}<tbody>${body}</tbody></table>`;
+}
+function renderYearView(){
+  if(!data) return;
+  const ys = yearsAvailable(), cur = startYearOf(data.currentMonthKey, yearMode);
+  if(yearStart === null || (ys.length && !ys.includes(yearStart))) yearStart = ys.includes(cur) ? cur : (ys[ys.length - 1] ?? cur);
+  const y = yearData(), sym = CUR_SYMBOLS[data.primaryCurrency] || data.primaryCurrency || '£';
+  document.getElementById('yrLabel').textContent = yearLabelText(yearMode, yearStart);
+  document.getElementById('yearEyebrow').textContent = `Figures in ${sym}`;
+  document.querySelectorAll('#yrMode button').forEach(b => b.classList.toggle('active', b.dataset.mode === yearMode));
+  const i = ys.indexOf(yearStart);
+  document.getElementById('yrPrev').disabled = !(i > 0); document.getElementById('yrNext').disabled = !(i > -1 && i < ys.length - 1);
+  const tbl = document.getElementById('yrTable'), cats = document.getElementById('yrCats');
+  if(!y.active){
+    tbl.innerHTML = '<div class="empty">No figures recorded in this period yet.</div>'; cats.innerHTML = '';
+  } else {
+    const rateRow = { ...y.rate, cls: 'rate', pct: true };
+    const main = [...y.rows, rateRow];
+    tbl.innerHTML = yrTableHtml(y.keys, main, 'Month') +
+      (y.pay.length ? yrTableHtml(y.keys, y.pay, 'Payslips (for tax)').replace('<table class="yr-table">', '<table class="yr-table" style="margin-top:6px;">') : '');
+    cats.innerHTML = y.catRows.length ? yrTableHtml(y.keys, y.catRows, 'Expenses by category') : '';
+  }
+  document.getElementById('yrNote').textContent = (yearMode === 'tax'
+    ? 'The tax year runs 6 April to 5 April; months are whole, so this shows April to March. '
+    : '') + 'Rounded to whole numbers here (the CSV has exact figures). A dot means no record for that month; Avg counts only months with figures.';
+}
+document.getElementById('yrMode').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]'); if(!b || b.dataset.mode === yearMode) return;
+  yearMode = b.dataset.mode; yearStart = null;
+  try{ localStorage.setItem('ledger-year-mode', yearMode); }catch(err){}
+  renderYearView();
+});
+function stepYear(dir){
+  const ys = yearsAvailable(), i = ys.indexOf(yearStart), n = ys[i + dir];
+  if(n !== undefined){ yearStart = n; renderYearView(); }
+}
+document.getElementById('yrPrev').addEventListener('click', () => stepYear(-1));
+document.getElementById('yrNext').addEventListener('click', () => stepYear(1));
+document.getElementById('yrCsv').addEventListener('click', () => {
+  const y = yearData(), head = ['Item', ...y.keys.map(k => MONTH_NAMES[Number(k.slice(5)) - 1] + ' ' + k.slice(0, 4)), 'Total', 'Average'];
+  const num = (v) => v === null || v === undefined ? '' : Math.round(v * 100) / 100;
+  const line = (r, pct) => [r.label, ...r.vals.map(num), num(r.total), num(r.avg)];
+  const rows = [['Ledger year ' + yearLabelText(yearMode, yearStart) + ' (' + (yearMode === 'tax' ? 'UK tax year, April to March' : 'calendar year') + ')'], head,
+    ...y.rows.map(line), [y.rate.label + ' %', ...y.rate.vals.map(num), num(y.rate.total), num(y.rate.avg)],
+    ...(y.pay.length ? [[], ['Payslips'], ...y.pay.map(line)] : []),
+    ...(y.catRows.length ? [[], ['Expenses by category'], ...y.catRows.map(line)] : [])];
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  saveFile(new Blob([csv], { type:'text/csv' }), 'ledger-year-' + yearLabelText(yearMode, yearStart).replace('/', '-') + '.csv', 'text/csv');
+});
+
+
+/* ---------- delete a month ---------- */
+async function deleteCurrentMonth(){
+  const key = data.currentMonthKey, keys = sortedMonthKeys();
+  if(keys.length < 2) return;
+  const month = data.months[key];
+  const txs = data.transactions.filter(t => t.monthKey === key);
+  const affected = data.debts.filter(d => d.lastUpdate && d.lastUpdate.month === key && d.appliedMonth === key);
+  const n = (arr) => arr.filter(r => Number(r.amount) > 0).length;
+  const go = await askPassword({ noInput:true, okLabel:'Delete month', title:`Delete ${monthLabel(key)}?`,
+    hint:`This removes its ${n(month.income)} income, ${n(month.expenses)} expense and ${n(month.savings)} savings lines with amounts, ` +
+         `${month.payslips.length} payslips and ${txs.length} saved transactions.` +
+         (affected.length ? ` Debt balances that changed when this month was started go back to what they were.` : '') + ' You can undo it for a short while.' });
+  if(go === null) return;
+  const idx = keys.indexOf(key), prevKey = keys[idx - 1] || '', nextKey = keys[idx - 1] || keys[idx + 1];
+  const debtUndo = affected.map(d => ({ d, balance: d.balance, lastUpdate: d.lastUpdate, appliedMonth: d.appliedMonth }));
+  affected.forEach(d => { d.balance = d.lastUpdate.before; delete d.lastUpdate; d.appliedMonth = prevKey || keys[idx + 1]; });
+  delete data.months[key];
+  data.transactions = data.transactions.filter(t => t.monthKey !== key);
+  data.currentMonthKey = nextKey;
+  scheduleSave(); render();
+  document.getElementById('settingsBackdrop').classList.remove('show');
+  showUndo(`Deleted ${monthLabel(key)}`, () => {
+    data.months[key] = month; data.transactions.push(...txs);
+    debtUndo.forEach(u => { u.d.balance = u.balance; u.d.lastUpdate = u.lastUpdate; u.d.appliedMonth = u.appliedMonth; });
+    data.currentMonthKey = key;
+    scheduleSave(); render();
+  }, 15000);
+}
+document.getElementById('delMonthBtn').addEventListener('click', deleteCurrentMonth);
+
+/* ---------- transactions: browse, edit, delete ---------- */
+let txShown = 30;
+const r2 = (x) => Math.round(x * 100) / 100;
+function txSourceLabel(t){ return t.source === 'manual' ? 'added by you' : t.source === 'auto' ? 'debt payment' : 'imported'; }
+function renderTxList(){
+  if(!data) return;
+  const key = data.currentMonthKey;
+  const list = data.transactions.map((t, i) => ({ t, i })).filter(x => x.t.monthKey === key)
+    .sort((a, b) => (b.t.date > a.t.date) - (b.t.date < a.t.date) || b.i - a.i);
+  document.getElementById('txEyebrow').textContent = list.length ? `${list.length} in ${monthLabel(key)}` : '';
+  const box = document.getElementById('txList');
+  if(!list.length){ box.innerHTML = '<div class="empty">Nothing yet this month. Entries from the + button and imported statements appear here.</div>'; return; }
+  box.innerHTML = list.slice(0, txShown).map(({ t }) => {
+    const cls = t.dir === 'in' ? 'in' : t.dir === 'out' ? 'out' : '', sign = t.dir === 'in' ? '+' : t.dir === 'out' ? '−' : '';
+    return `<div class="sr-row" data-tx="${t.id}"><div class="sr-main"><div class="sr-title">${escapeHtml(t.description || t.category)}</div>
+      <div class="sr-sub">${t.date} · ${escapeHtml(t.category)} · ${txSourceLabel(t)}</div></div><div class="sr-amt ${cls}">${sign}${fmtP(t.amount)}</div></div>`;
+  }).join('') + (list.length > txShown ? `<div style="padding:10px 18px;"><button class="tax-toggle-btn" id="txMore">Show more (${list.length - txShown} left)</button></div>` : '');
+}
+let editingTx = null;
+function openTx(id){
+  const tx = data.transactions.find(t => t.id === id); if(!tx) return;
+  editingTx = tx;
+  const arr = (data.months[tx.monthKey] || {})[tx.section] || [], sel = document.getElementById('txCategory');
+  const labels = [...new Set(arr.map(r => r.label).filter(Boolean))]; if(!labels.includes(tx.category)) labels.unshift(tx.category);
+  sel.innerHTML = labels.map(l => `<option value="${escapeAttr(l)}">${escapeHtml(l)}</option>`).join('') + '<option value="__new__">＋ New category…</option>';
+  sel.value = tx.category;
+  document.getElementById('txDesc').value = tx.description || ''; document.getElementById('txAmount').value = tx.amount;
+  document.getElementById('txNewCat').style.display = 'none'; document.getElementById('txNewCat').value = ''; document.getElementById('txError').textContent = '';
+  document.getElementById('txMeta').textContent = `${tx.date} · ${monthLabel(tx.monthKey)} · ${tx.section} · ${txSourceLabel(tx)}` +
+    (tx.source === 'auto' ? '. Changing this does not change your debt balance.' : '');
+  document.getElementById('txBackdrop').classList.add('show');
+}
+function closeTx(){ document.getElementById('txBackdrop').classList.remove('show'); editingTx = null; }
+function saveTx(){
+  const tx = editingTx; if(!tx) return;
+  const amt = r2(Number(document.getElementById('txAmount').value) || 0), err = document.getElementById('txError');
+  if(!(amt > 0)){ err.textContent = 'Enter an amount above zero.'; return; }
+  let cat = document.getElementById('txCategory').value;
+  if(cat === '__new__'){ cat = document.getElementById('txNewCat').value.trim(); if(!cat){ err.textContent = 'Give the new category a name.'; return; } }
+  const arr = data.months[tx.monthKey][tx.section];
+  const oldRow = arr.find(r => r.label === tx.category);
+  let newRow = arr.find(r => r.label === cat), created = false;
+  if(!newRow){ newRow = { id: uid(), label: cat, amount: 0 }; if(tx.section === 'expenses') newRow.limit = 0; arr.push(newRow); created = true; }
+  const prev = { desc: tx.description, amount: tx.amount, category: tx.category, oldAmt: oldRow ? oldRow.amount : null, newAmt: newRow.amount };
+  if(oldRow) oldRow.amount = Math.max(0, r2(oldRow.amount - tx.amount));      // take the old figure out of the category total...
+  newRow.amount = r2((Number(newRow.amount) || 0) + amt);                      // ...and put the new one in
+  tx.description = document.getElementById('txDesc').value.trim() || cat; tx.amount = amt; tx.category = cat;   // the statement-line key is left alone, so re-importing still spots duplicates
+  scheduleSave(); render(); closeTx();
+  showUndo('Transaction updated', () => {
+    tx.description = prev.desc; tx.amount = prev.amount; tx.category = prev.category;
+    if(oldRow) oldRow.amount = prev.oldAmt;
+    if(newRow !== oldRow) newRow.amount = prev.newAmt;
+    if(created && newRow.amount <= 0){ const k = arr.indexOf(newRow); if(k > -1) arr.splice(k, 1); }
+    scheduleSave(); render();
+  });
+}
+function deleteTx(){
+  const tx = editingTx; if(!tx) return;
+  const arr = (data.months[tx.monthKey] || {})[tx.section] || [], row = arr.find(r => r.label === tx.category);
+  const idx = data.transactions.indexOf(tx), prevAmt = row ? row.amount : null;
+  data.transactions.splice(idx, 1);
+  if(row) row.amount = Math.max(0, r2(row.amount - tx.amount));
+  scheduleSave(); render(); closeTx();
+  showUndo(`Removed "${tx.description || tx.category}"` + (row ? '' : ' (its category line no longer exists, so no total changed)'), () => {
+    data.transactions.splice(Math.min(idx, data.transactions.length), 0, tx);
+    if(row && prevAmt !== null) row.amount = prevAmt;
+    scheduleSave(); render();
+  });
+}
+document.getElementById('txList').addEventListener('click', (e) => {
+  if(e.target.closest('#txMore')){ txShown += 30; renderTxList(); return; }
+  const id = e.target.closest('[data-tx]')?.dataset.tx; if(id) openTx(id);
+});
+document.getElementById('txCategory').addEventListener('change', (e) => {
+  document.getElementById('txNewCat').style.display = e.target.value === '__new__' ? '' : 'none';
+  if(e.target.value === '__new__') document.getElementById('txNewCat').focus();
+});
+document.getElementById('txSave').addEventListener('click', saveTx);
+document.getElementById('txDelete').addEventListener('click', deleteTx);
+document.getElementById('txCancel').addEventListener('click', closeTx);
+document.getElementById('closeTx').addEventListener('click', closeTx);
+
 function renderTrends(){
+  renderYearView();
   const keys = sortedMonthKeys();
   const labels = keys.map(monthLabel);
   const incomes = keys.map(k => sum(data.months[k].income));
@@ -2219,6 +2627,7 @@ function render(){
   renderAssetsPanel();
   renderTrends();
   renderBillsPanel();
+  renderTxList();
   renderBackupUI();
   if(!fxSessionChecked){ fxSessionChecked = true; maybeAutoRefreshRates(); }
 }
@@ -2236,6 +2645,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn => {
     window.scrollTo({ top: same ? 0 : (tabScroll[next] || 0), behavior: same ? 'smooth' : 'auto' });   // tapping the current tab again jumps to the top
     if(btn.dataset.tab === 'overview') renderOverview();
     if(btn.dataset.tab === 'payslips'){ renderPayslipsPanel(); renderTaxCard(); renderTaxEssentials(); }
+    if(btn.dataset.tab === 'assets') renderGoalsPanel();   // savings entered on Budget may have moved a linked goal
     if(btn.dataset.tab === 'trends') renderTrends();
   });
 });
@@ -2250,7 +2660,7 @@ document.addEventListener('input', (e) => {
     const numericFields = ['amount','limit','gross','deductions','balance','rate','minPayment','target','saved','day','month'];
     row[t.dataset.field] = numericFields.includes(t.dataset.field) ? (t.value===''?0:Number(t.value)) : t.value;
     if(k === 'debts'){ renderNetWorth(); renderDebtSummary(); if(t.dataset.field === 'cur'){ renderFxRows(); if(data.fxAuto) fetchLiveRates(); } scheduleSave(); return; }
-    if(k === 'goals'){ updateGoalProgress(); scheduleSave(); return; }
+    if(k === 'goals'){ if(t.dataset.field === 'link') renderGoalsPanel(); else updateGoalProgress(); scheduleSave(); return; }
     if(k === 'bills'){
       if(t.dataset.field === 'freq') renderBillsPanel(); else { renderBillsSummary(); renderBillsDue(); }
       scheduleSave(); return;
@@ -2266,7 +2676,7 @@ document.addEventListener('click', (e) => {
   const addKey = e.target.closest('[data-add]')?.dataset.add;
   if(addKey){
     if(addKey === 'bills'){ data.bills.push({id:uid(), label:'', amount:0, day:1, freq:'monthly', month:1}); renderBillsPanel(); }
-    else if(addKey === 'debts'){ data.debts.push({id:uid(), label:'', balance:0, rate:0, minPayment:0, cur:data.primaryCurrency||'£'}); renderAssetsPanel(); }
+    else if(addKey === 'debts'){ data.debts.push({id:uid(), label:'', balance:0, rate:0, minPayment:0, cur:data.primaryCurrency||'£', appliedMonth:sortedMonthKeys().pop()||''}); renderAssetsPanel(); }
     else if(addKey === 'goals'){ data.goals.push({id:uid(), label:'', target:0, saved:0, date:''}); renderAssetsPanel(); }
     else if(addKey === 'assets'){ const newRow = {id:uid(), label:'New item', amount:0, cur:data.primaryCurrency||'£'}; data.assets.push(newRow); renderAssetsPanel(); }
     else if(addKey === 'expenses'){ const newRow = {id:uid(), label:'New item', amount:0, limit:0}; currentMonth().expenses.push(newRow); renderExpenseTable(); renderTotals(); renderOverview(); }
@@ -2278,14 +2688,20 @@ document.addEventListener('click', (e) => {
   const delBtn = e.target.closest('[data-del]');
   if(delBtn){
     const key = delBtn.dataset.del, id = delBtn.dataset.id;
-    if(key === 'bills'){ data.bills = data.bills.filter(r=>r.id!==id); renderBillsPanel(); }
-    else if(key === 'debts'){ data.debts = data.debts.filter(r=>r.id!==id); renderAssetsPanel(); }
-    else if(key === 'goals'){ data.goals = data.goals.filter(r=>r.id!==id); renderAssetsPanel(); }
-    else if(key === 'assets'){ data.assets = data.assets.filter(r=>r.id!==id); renderAssetsPanel(); }
-    else if(key === 'expenses'){ currentMonth().expenses = currentMonth().expenses.filter(r=>r.id!==id); renderExpenseTable(); renderTotals(); renderOverview(); }
-    else if(key === 'payslips'){ currentMonth().payslips = currentMonth().payslips.filter(r=>r.id!==id); renderPayslipsPanel(); }
-    else { currentMonth()[key] = currentMonth()[key].filter(r=>r.id!==id); renderSimpleTable(key, key+'Body'); renderTotals(); renderOverview(); }
-    scheduleSave();
+    const GLOBAL = ['bills','debts','goals','assets'], monthKey = data.currentMonthKey;
+    const arr = GLOBAL.includes(key) ? data[key] : currentMonth()[key];
+    const idx = arr.findIndex(r => r.id === id);
+    if(idx > -1){
+      const removed = arr.splice(idx, 1)[0];
+      scheduleSave(); render();
+      const name = (removed.label || '').trim() || 'this entry';
+      showUndo(`Removed "${name}"`, () => {                       // goes back exactly where it was, in the month it came from
+        const target = GLOBAL.includes(key) ? data[key] : (data.months[monthKey] || {})[key];
+        if(!target) return;
+        target.splice(Math.min(idx, target.length), 0, removed);
+        scheduleSave(); render();
+      });
+    }
   }
 });
 
@@ -2336,14 +2752,18 @@ document.getElementById('importInput').addEventListener('change', (e) => {
           imported = await decryptJSON(key, imported.iv, imported.ct);
         }catch(err){ alert("That password didn't unlock the backup."); return; }
       }
-      if(imported.months){
-        data = normalizeData(imported);
-      } else {
-        alert('This file is not a recognized Ledger backup.'); return;
-      }
+      if(!(imported && imported.months)){ alert('This file is not a recognized Ledger backup.'); return; }
+      const incoming = normalizeData(imported), mk = Object.keys(incoming.months).sort();
+      const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+      const go = await askPassword({ noInput:true, okLabel:'Replace everything', title:'Replace your data with this backup?',
+        hint:`This swaps everything in the app for a backup holding ${plural(mk.length, 'month')} (${monthLabel(mk[0])}${mk.length > 1 ? ' to ' + monthLabel(mk[mk.length - 1]) : ''}), ` +
+             `${plural(incoming.assets.length, 'account')}, ${plural(incoming.debts.length, 'debt')} and ${plural(incoming.goals.length, 'goal')}. You can undo it for 30 seconds afterwards.` });
+      if(go === null) return;
+      const previous = data;                                       // kept whole, so undo puts back exactly what you had
+      data = incoming; undoStack = [];                             // older undo steps belonged to the data that was just replaced
       scheduleSave(); render();
       document.getElementById('settingsBackdrop').classList.remove('show');
-      exportStatus('Backup restored.');
+      showUndo('Backup restored', () => { data = previous; scheduleSave(); render(); }, 30000);
     }catch(err){ alert('That file could not be read as a Ledger backup.'); }
   };
   reader.readAsText(file);
@@ -2367,7 +2787,7 @@ document.getElementById('csvBtn').addEventListener('click', () => {
   data.bills.forEach(r => rows.push([r.label, r.amount, r.day, r.freq]));
   rows.push([]);
   rows.push(['Goal','Target','Saved','Target date']);
-  data.goals.forEach(r => rows.push([r.label, r.target, r.saved, r.date]));
+  data.goals.forEach(r => rows.push([r.label, r.target, goalSaved(r), r.date]));
   const csv = rows.map(r => r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], {type:'text/csv'});
   saveFile(blob, 'ledger-export-' + new Date().toISOString().slice(0,10) + '.csv', 'text/csv');
@@ -2771,6 +3191,10 @@ function armAutoLock(){
 /* ---------- settings modal ---------- */
 function syncSettingsUI(){
   renderBackupUI();
+  { const only = Object.keys(data.months).length < 2, btn = document.getElementById('delMonthBtn');
+    btn.disabled = only;
+    document.getElementById('delMonthDesc').textContent = only ? 'You need at least one month, so this one has to stay'
+      : `Removes ${monthLabel(data.currentMonthKey)} and everything in it. You can undo for a short while`; }
   document.getElementById('lockToggle').checked = lockConfig.enabled;
   document.getElementById('faceIdRow').style.display = lockConfig.enabled ? 'flex' : 'none';
   document.getElementById('autoLockRow').style.display = lockConfig.enabled ? 'flex' : 'none';
@@ -2890,7 +3314,7 @@ if('serviceWorker' in navigator){
     }, 150);
   });
   // tap outside a sheet (or press Escape) to close it
-  ['settingsBackdrop','importBackdrop','searchBackdrop','quickBackdrop'].forEach(id => {
+  ['settingsBackdrop','importBackdrop','searchBackdrop','quickBackdrop','txBackdrop'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('click', (e) => { if(e.target === el) el.classList.remove('show'); });
   });
@@ -2903,7 +3327,7 @@ if('serviceWorker' in navigator){
 (function collapsibleCards(){
   const KEY = 'ledger-ui-collapsed';
   let saved = {}; try{ saved = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
-  const DEFAULT_COLLAPSED = ['know-your-numbers', 'recent-snapshots'];   // reference material starts folded away
+  const DEFAULT_COLLAPSED = ['know-your-numbers', 'recent-snapshots', 'transactions'];   // reference material starts folded away
   document.querySelectorAll('.panel .card').forEach(card => {
     const head = Array.from(card.children).find(c => c.classList.contains('card-head'));
     if(!head) return;
@@ -2958,14 +3382,22 @@ document.getElementById('welcomeDismiss').addEventListener('click', () => {
   document.getElementById('welcomeCard').style.display = 'none';
 });
 
-function showUndo(text, fn){
+function drawUndo(){
   const bar = document.getElementById('undoBar');
-  document.getElementById('undoText').textContent = text;
-  bar.style.display = '';
-  document.getElementById('undoBtn').onclick = () => { clearTimeout(undoTimer); bar.style.display = 'none'; fn(); };
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(() => { bar.style.display = 'none'; }, 6000);
+  const now = Date.now(); undoStack = undoStack.filter(x => x.expires > now);
+  if(!undoStack.length){ bar.style.display = 'none'; return; }
+  const top = undoStack[undoStack.length - 1];
+  document.getElementById('undoText').textContent = top.text + (undoStack.length > 1 ? `  (+${undoStack.length - 1} more)` : '');
+  bar.style.display = '';
+  document.getElementById('undoBtn').onclick = () => {
+    const e = undoStack.pop(); e.fn();
+    const keep = Date.now() + 4000; undoStack.forEach(x => { x.expires = Math.max(x.expires, keep); });   // earlier undos stay available a little longer
+    drawUndo();
+  };
+  undoTimer = setTimeout(drawUndo, Math.max(50, top.expires - now + 30));
 }
+function showUndo(text, fn, ms){ undoStack.push({ text, fn, expires: Date.now() + (ms || 8000) }); drawUndo(); }
 
 (function quickAdd(){
   const $ = (id) => document.getElementById(id);
