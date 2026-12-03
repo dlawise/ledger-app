@@ -310,7 +310,7 @@
   .month-switcher button.nav{width:40px;height:40px;}
 
   nav.tabs{
-    position:fixed;left:0;right:0;bottom:0;z-index:500;display:grid;grid-template-columns:repeat(5,1fr);gap:0;
+    position:fixed;left:0;right:0;bottom:0;z-index:500;display:grid;grid-template-columns:repeat(6,1fr);gap:0;
     margin:0;overflow:visible;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
     border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));
   }
@@ -448,7 +448,8 @@
 
   /* the month only matters on tabs that work month by month */
   body[data-tab="assets"] .month-switcher, body[data-tab="assets"] .add-month-form,
-  body[data-tab="trends"] .month-switcher, body[data-tab="trends"] .add-month-form{display:none !important;}
+  body[data-tab="trends"] .month-switcher, body[data-tab="trends"] .add-month-form,
+  body[data-tab="loans"] .month-switcher, body[data-tab="loans"] .add-month-form{display:none !important;}
 
   .fab{
     position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:450;width:58px;height:58px;border-radius:50%;
@@ -496,6 +497,24 @@
   .yr-table td.yr-empty{color:#C9C2B0;}
   .yr-btn{width:40px;height:40px;border-radius:10px;border:none;background:var(--teal-soft);color:var(--teal-dark);font-size:18px;cursor:pointer;}
   .yr-btn[disabled]{opacity:.35;cursor:default;}
+  /* ===== your numbers + loans ===== */
+  .fact-row{padding:11px 0;border-top:1px solid var(--line);}
+  .fact-row:first-of-type{border-top:none;}
+  .fact-top{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;}
+  .fact-k{flex:0 0 36%;font-weight:600;font-size:13px;}
+  .fact-v{flex:1;font-size:12.5px;color:var(--ink-soft);text-align:right;line-height:1.45;}
+  .you-line{margin-top:8px;font-size:12.5px;line-height:1.5;background:var(--teal-soft);border-radius:10px;padding:9px 11px;}
+  .you-line b{color:var(--teal-dark);}
+  .you-hint{font-size:12.5px;color:var(--ink-soft);background:#FBF0DA;border-radius:10px;padding:9px 11px;margin:4px 0 8px;line-height:1.5;}
+  .loan-meta{font-size:12.5px;color:var(--ink-soft);line-height:1.55;margin-top:6px;}
+  .loan-result{margin-top:10px;font-size:13px;line-height:1.6;background:var(--teal-soft);border-radius:10px;padding:10px 12px;}
+  .loan-warn{color:#C0432E;font-size:13px;line-height:1.5;padding:10px 18px 4px;}
+  .loan-block{padding:4px 18px 12px;font-size:13px;line-height:1.6;}
+  .loan-chip{font-weight:700;font-size:13px;color:var(--teal-dark);font-variant-numeric:tabular-nums;}
+  .pay-net{margin-top:10px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px;}
+  .pay-net b{font-size:16px;color:var(--teal-dark);font-variant-numeric:tabular-nums;}
+  .pay-info{font-size:12px;color:var(--ink-soft);}
+  .pay-line{font-size:12.5px;color:var(--ink-soft);line-height:1.55;padding:0 18px 10px;}
 </style>
 </head>
 <body data-tab="overview">
@@ -529,6 +548,7 @@
     <button data-tab="budget"><span class="ico">📋</span><span class="lbl">Budget</span></button>
     <button data-tab="payslips"><span class="ico">💼</span><span class="lbl">Pay &amp; Tax</span></button>
     <button data-tab="assets"><span class="ico">🏦</span><span class="lbl">Wealth</span></button>
+    <button data-tab="loans"><span class="ico">🧮</span><span class="lbl">Loans</span></button>
     <button data-tab="trends"><span class="ico">📈</span><span class="lbl">Trends</span></button>
   </nav>
 
@@ -600,11 +620,25 @@
   </div>
 
   <div class="panel" id="panel-payslips">
-    <div class="card">
-      <div class="card-head"><h2>💼 Payslips</h2><span class="eyebrow">Log each one, then sync the total into Income</span></div>
-      <table><tbody id="payslipsBody"></tbody></table>
-      <div class="add-row" data-add="payslips">+ add payslip</div>
-      <div class="card-total gold"><span>Net total this month</span><span id="payslipsTotal">0</span></div>
+    <div class="card" id="payslipCard">
+      <div class="card-head"><h2>💼 Payslips this month</h2><span class="eyebrow" id="payslipsEyebrow"></span></div>
+      <div id="payslipsList"></div>
+      <div style="padding:12px 18px;"><button id="logPayslipBtn" style="background:var(--teal);color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;">+ Log a payslip</button></div>
+      <div id="payslipTotals"></div>
+      <div class="card-total gold"><span>Take-home this month</span><span id="payslipsTotal">0</span></div>
+    </div>
+    <div class="card" id="payYtdCard">
+      <div class="card-head"><h2>📊 This tax year so far</h2><span class="eyebrow" id="payYtdEyebrow"></span></div>
+      <div id="payYtdBody"></div>
+      <div style="padding:6px 18px 4px;border-top:1px solid var(--line);margin-top:6px;">
+        <label style="font-size:12px;color:var(--ink-soft);display:block;margin:8px 0 6px;">Your tax code (it's on your payslip)</label>
+        <input type="text" id="taxCodeInput" class="pw-input" style="margin-top:0;width:170px;text-transform:uppercase;" placeholder="e.g. 1257L" autocomplete="off" autocapitalize="characters">
+        <div id="taxCodeResult" style="font-size:13px;line-height:1.55;margin:10px 0 12px;"></div>
+      </div>
+    </div>
+    <div class="card" id="payHistCard">
+      <div class="card-head"><h2>🗂️ Payslip history</h2><span class="eyebrow" id="payHistEyebrow"></span></div>
+      <div id="payHistory"></div>
     </div>
     <div class="card">
       <div class="card-head"><h2>Sync to Income</h2><span class="eyebrow">Adds any new net pay into your Salary line</span></div>
@@ -636,7 +670,7 @@
         <div class="tax-band-row"><span class="label">NI upper earnings limit</span><input type="number" inputmode="decimal" id="taxNiUpperLimit" step="any"></div>
         <div class="tax-band-row"><span class="label">NI % up to the upper limit</span><input type="number" inputmode="decimal" id="taxNiMainRate" step="any"></div>
         <div class="tax-band-row"><span class="label">NI % above the upper limit</span><input type="number" inputmode="decimal" id="taxNiUpperRate" step="any"></div>
-        <button class="action secondary" id="resetTaxBands" style="margin-top:12px;">Reset to 2026/27 UK defaults</button>
+        <button class="action secondary" id="resetTaxBands" style="margin-top:12px;">Reset to the current UK defaults</button>
       </div>
       <div class="tips-note" style="padding:10px 18px 16px;margin:0;">Estimate only, using simplified, fully-editable bands modeled on rest-of-UK income tax and employee National Insurance — not tax advice. Real tax depends on your tax code, region (Scotland uses different bands), pension contributions, student loan repayments, and other factors, and thresholds change most tax years. Update the numbers above to match the current year or your situation, and verify with HMRC or a tax professional before relying on this for filing or planning decisions.</div>
     </div>
@@ -663,11 +697,11 @@
         <input type="number" inputmode="decimal" id="savInterest" class="tax-gross-input" step="any" placeholder="0">
         <div id="savResult" style="font-size:13px;margin-top:8px;line-height:1.5;"></div>
       </div>
-      <div class="tips-note" style="padding:8px 18px 14px;margin:0;">The savings check uses your estimated income from the tax estimate above to pick your Personal Savings Allowance, and ignores the 0% starting rate for savings (available if your other income is low). Treat it as a guide.</div>
+      <div class="tips-note" style="padding:8px 18px 14px;margin:0;">The savings check uses your estimated income from the tax estimate above to pick your Personal Savings Allowance. Savings interest outside ISAs is taxed at 24% / 44% / 49% from 6 April 2027, and this check switches to those rates when the new tax year starts. It ignores the 0% starting rate for savings (available if your other income is low). Treat it as a guide.</div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h2>📖 Know your numbers</h2><span class="eyebrow" id="factsVerified"></span></div>
+      <div class="card-head"><h2>📖 Your numbers</h2><span class="eyebrow" id="factsVerified"></span></div>
       <div id="taxFacts" style="padding:0 18px 4px;"></div>
       <div class="tips-note" style="padding:8px 18px 16px;margin:0;">These are the standard England, Wales &amp; Northern Ireland figures and they change by tax year. Always confirm on GOV.UK or with an adviser before acting on them. This is information, not tax advice.</div>
     </div>
@@ -731,6 +765,74 @@
       <div class="card-head"><h2>Recent snapshots</h2><span class="eyebrow">Net worth over time</span></div>
       <div class="snap-list" id="snapList"></div>
     </div>
+  </div>
+
+  <div class="panel" id="panel-loans">
+    <div class="card" id="loanSavingsCard">
+      <div style="padding:14px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:13px;flex:1;min-width:210px;line-height:1.45;">When I compare overpaying with saving, assume my savings earn</span>
+        <div style="display:flex;align-items:center;gap:6px;"><input type="number" inputmode="decimal" step="any" data-pl="savingsRate" class="tax-gross-input" style="width:84px;padding:8px 10px;" placeholder="4"><span style="font-size:13px;">% a year</span></div>
+      </div>
+    </div>
+    <div class="seg" id="loanSeg" style="margin-bottom:16px;">
+      <button data-sec="mine" class="active">My loans</button><button data-sec="loan">Loan calculator</button><button data-sec="mortgage">Mortgage</button>
+    </div>
+
+    <div id="loanSecMine">
+      <div class="card">
+        <div class="card-head"><h2>💳 My loans &amp; contracts</h2><span class="eyebrow" id="mineEyebrow"></span></div>
+        <div id="myLoans"></div>
+        <div class="tips-note" style="padding:8px 18px 14px;margin:0;">These come from the Debts &amp; loans card on the Wealth tab, so they stay in step with your net worth. Interest and payments update each time you start a new month.</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>📱 Add a phone or other contract</h2><span class="eyebrow">Quick add</span></div>
+        <div class="fin-fields" style="padding:6px 18px 8px;">
+          <label class="wide">Name<input type="text" data-pl="contract.label" placeholder="e.g. iPhone 15 Pro contract" autocomplete="off"></label>
+          <label>Monthly payment<input type="number" inputmode="decimal" step="any" data-pl="contract.payment" placeholder="0"></label>
+          <label>Months left<input type="number" inputmode="numeric" step="1" data-pl="contract.months" placeholder="0"></label>
+          <label class="wide">Interest rate (APR %), usually 0 for a handset<input type="number" inputmode="decimal" step="any" data-pl="contract.apr" placeholder="0"></label>
+        </div>
+        <div id="contractPreview" style="padding:0 18px 8px;font-size:13px;line-height:1.5;color:var(--ink-soft);"></div>
+        <div style="padding:0 18px 6px;"><button id="addContractBtn" style="background:var(--teal);color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;">Add to my debts</button></div>
+        <div class="tips-note" style="padding:8px 18px 14px;margin:0;">If your plan bundles airtime with the handset, enter only the handset part to see the true cost of the device.</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>💡 Where extra money works hardest</h2></div>
+        <div id="loanInsights" style="padding:0 18px 14px;"></div>
+      </div>
+    </div>
+
+    <div id="loanSecLoan" style="display:none;">
+      <div class="card">
+        <div class="card-head"><h2>🧮 Loan &amp; contract calculator</h2><span class="eyebrow">Works out payments, cost and overpaying</span></div>
+        <div class="fin-fields" style="padding:6px 18px 10px;">
+          <label>Amount owed<input type="number" inputmode="decimal" step="any" data-pl="loan.amount" placeholder="0"></label>
+          <label>Interest rate (APR %)<input type="number" inputmode="decimal" step="any" data-pl="loan.apr" placeholder="0"></label>
+          <label>Term (months)<input type="number" inputmode="numeric" step="1" data-pl="loan.months" placeholder="0"></label>
+          <label>Monthly payment, if you know it<input type="number" inputmode="decimal" step="any" data-pl="loan.payment" placeholder="work it out"></label>
+          <label>Extra each month<input type="number" inputmode="decimal" step="any" data-pl="loan.extra" placeholder="0"></label>
+          <label>One-off lump sum now<input type="number" inputmode="decimal" step="any" data-pl="loan.lump" placeholder="0"></label>
+        </div>
+        <div id="loanResults"></div>
+      </div>
+    </div>
+
+    <div id="loanSecMortgage" style="display:none;">
+      <div class="card">
+        <div class="card-head"><h2>🏠 Mortgage calculator</h2><span class="eyebrow">For planning, not a quote</span></div>
+        <div class="fin-fields" style="padding:6px 18px 10px;">
+          <label>Property price<input type="number" inputmode="decimal" step="any" data-pl="mortgage.price" placeholder="0"></label>
+          <label>Deposit<input type="number" inputmode="decimal" step="any" data-pl="mortgage.deposit" placeholder="0"></label>
+          <label>Interest rate (%)<input type="number" inputmode="decimal" step="any" data-pl="mortgage.rate" placeholder="0"></label>
+          <label>Term (years)<input type="number" inputmode="numeric" step="1" data-pl="mortgage.years" placeholder="25"></label>
+          <label class="wide">Type<select data-pl="mortgage.type"><option value="repayment">Repayment (pays the loan off)</option><option value="interest">Interest-only (you still owe it all at the end)</option></select></label>
+          <label>Extra each month<input type="number" inputmode="decimal" step="any" data-pl="mortgage.extra" placeholder="0"></label>
+          <label>One-off lump sum now<input type="number" inputmode="decimal" step="any" data-pl="mortgage.lump" placeholder="0"></label>
+        </div>
+        <div id="mortgageResults"></div>
+      </div>
+    </div>
+    <div class="tips-note" style="padding:6px 4px 0;">Estimates for planning only, not financial advice. Real deals have fees and variable rates, and many charge early repayment fees, so check your lender's terms before overpaying.</div>
   </div>
 
   <div class="panel" id="panel-trends">
@@ -892,6 +994,31 @@
   </div>
 </div>
 
+<!-- LOG A PAYSLIP -->
+<div class="modal-backdrop" id="payBackdrop">
+  <div class="modal" style="max-width:440px;">
+    <button class="close-x" id="closePay" aria-label="Close">✕</button>
+    <h2>Log a payslip</h2>
+    <div class="fin-fields" style="margin-top:10px;">
+      <label>Pay date<input type="date" id="payDate"></label>
+      <label>Counts towards<select id="payMonth"></select></label>
+      <label class="wide">Name or period<input type="text" id="payLabel" placeholder="e.g. November salary" autocomplete="off"></label>
+      <label class="wide">Gross pay (before deductions)<input type="number" inputmode="decimal" step="any" id="payGross" placeholder="0.00"></label>
+      <label>Income tax (PAYE)<input type="number" inputmode="decimal" step="any" id="payTax" placeholder="0"></label>
+      <label>National Insurance<input type="number" inputmode="decimal" step="any" id="payNi" placeholder="0"></label>
+      <label>Pension<input type="number" inputmode="decimal" step="any" id="payPension" placeholder="0"></label>
+      <label>Student loan<input type="number" inputmode="decimal" step="any" id="payStudent" placeholder="0"></label>
+      <label class="wide">Other deductions<input type="number" inputmode="decimal" step="any" id="payOther" placeholder="0"></label>
+    </div>
+    <div id="payNetLive" style="margin:12px 0 4px;font-size:14px;"></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;cursor:pointer;margin-top:6px;">
+      <input type="checkbox" id="paySync" checked style="width:18px;height:18px;margin-top:1px;flex-shrink:0;"><span>Also add the take-home pay to that month's income (on your Salary line)</span>
+    </label>
+    <div id="payError" style="color:#C0432E;font-size:12.5px;font-weight:600;min-height:18px;margin-top:8px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="action secondary" id="payCancel">Cancel</button><button class="action" id="paySave">Save payslip</button></div>
+  </div>
+</div>
+
 <!-- EDIT TRANSACTION -->
 <div class="modal-backdrop" id="txBackdrop">
   <div class="modal" style="max-width:420px;">
@@ -960,7 +1087,7 @@
 
 <script>
 const CUR_SYMBOLS = {'£':'£', '$':'$', N:'₦', '€':'€'};
-const APP_VERSION = '2026.11.2 · Safer restore, delete a month, transaction list';
+const APP_VERSION = '2026.11.5 · Payslip log, loans page, personalised tax numbers';
 const STORAGE_KEY = 'ledger-data-v2';
 const OLD_STORAGE_KEY = 'finance-data';
 
@@ -987,6 +1114,12 @@ const DEFAULT_ASSETS = () => ([
 // Insurance (2026/27, England/Wales/NI rates — Scotland differs). Every number
 // is meant to be corrected by the user. It does not model the personal
 // allowance taper above £100k, tax codes, pension contributions or student loan.
+const DEFAULT_PLANNER = () => ({
+  sec: 'mine', savingsRate: 4,
+  loan: { amount:'', apr:'', months:'', payment:'', extra:'', lump:'' },
+  mortgage: { price:'', deposit:'', rate:'', years:'25', type:'repayment', extra:'', lump:'' },
+  contract: { label:'Phone contract', payment:'', months:'', apr:'0' }
+});
 const DEFAULT_TAX_SETTINGS = () => ({
   annualGross: 0,          // 0 = auto-fill from payslips (or Salary) x 12
   allowance: 12570,        // tax-free personal allowance
@@ -1080,6 +1213,10 @@ function normalizeData(d){
   });
   d.goals.forEach(r => { ['target','saved'].forEach(k => { if(typeof r[k] !== 'number') r[k] = 0; }); if(typeof r.date !== 'string') r.date = ''; });
   if(typeof d.debtToExpenses !== 'boolean') d.debtToExpenses = true;   // add each month's debt payments to that month's expenses
+  { const def = DEFAULT_PLANNER(); d.planner = Object.assign(def, d.planner || {});
+    ['loan','mortgage','contract'].forEach(k => { d.planner[k] = Object.assign(DEFAULT_PLANNER()[k], (d.planner && d.planner[k]) || {}); }); }
+  if(!d.debtPlan || typeof d.debtPlan !== 'object') d.debtPlan = {};
+  if(typeof d.taxCode !== 'string') d.taxCode = '';
   d.goals.forEach(r => { if(typeof r.link !== 'string') r.link = ''; });
   ensureIds(d.debts); ensureIds(d.goals); ensureIds(d.assetSnapshots);
   if(typeof d.taxSettings.niMainRate !== 'number'){
@@ -1092,6 +1229,12 @@ function normalizeData(d){
     m.expenses.forEach(r => { if(typeof r.limit !== 'number') r.limit = 0; });
     if(!Array.isArray(m.payslips)) m.payslips = [];
     ensureIds(m.payslips);
+    m.payslips.forEach(p => {                                   // older payslips had one "deductions" figure; keep it, as "other"
+      ['gross','tax','ni','pension','studentLoan','other','deductions'].forEach(k => { if(typeof p[k] !== 'number') p[k] = Number(p[k]) || 0; });
+      if(typeof p.label !== 'string') p.label = ''; if(typeof p.date !== 'string') p.date = '';
+      if(p.tax + p.ni + p.pension + p.studentLoan + p.other === 0 && p.deductions > 0) p.other = p.deductions;
+      p.deductions = Math.round((p.tax + p.ni + p.pension + p.studentLoan + p.other) * 100) / 100;
+    });
     if(typeof m.payslipsAddedTotal !== 'number') m.payslipsAddedTotal = 0;
   });
   ensureIds(d.assets);
@@ -1362,53 +1505,193 @@ function renderExpenseTable(){
   });
 }
 function payslipNet(row){ return (Number(row.gross)||0) - (Number(row.deductions)||0); }
-
+const PAY_FIELDS = ['tax','ni','pension','studentLoan','other'];
+const PAY_NAMES = { tax:'Income tax', ni:'National Insurance', pension:'Pension', studentLoan:'Student loan', other:'Other' };
+function payDeductions(p){ return Math.round(PAY_FIELDS.reduce((a, k) => a + (Number(p[k]) || 0), 0) * 100) / 100; }
+function payInfo(p){ const g = Number(p.gross) || 0, d = Number(p.deductions) || 0; return g > 0 ? `Deductions ${fmtP(d)}, ${Math.round(d / g * 100)}% of gross` : ''; }
+function payslipRowHtml(p){
+  const f = (field) => `data-key="payslips" data-id="${p.id}" data-field="${field}"`;
+  const num = (field, label, wide) => `<label${wide ? ' class="wide"' : ''}>${label}<input type="number" inputmode="decimal" step="any" placeholder="0" value="${p[field] || ''}" ${f(field)}></label>`;
+  return `
+    <div class="fin-row">
+      <div class="fin-top">
+        <input class="fin-label" type="text" placeholder="e.g. ${monthLabel(data.currentMonthKey).split(' ')[0]} salary" value="${escapeAttr(p.label||'')}" ${f('label')}>
+        <button class="delbtn" data-del="payslips" data-id="${p.id}" aria-label="Remove payslip">✕</button>
+      </div>
+      <div class="fin-fields">
+        <label>Pay date<input type="date" value="${escapeAttr(p.date||'')}" ${f('date')}></label>
+        ${num('gross', 'Gross pay')}${num('tax', 'Income tax (PAYE)')}${num('ni', 'National Insurance')}${num('pension', 'Pension')}${num('studentLoan', 'Student loan')}${num('other', 'Other deductions')}
+      </div>
+      <div class="pay-net"><span class="pay-info" data-pinfo="${p.id}">${payInfo(p)}</span><span>Take-home <b data-pnet="${p.id}">${fmtP(payslipNet(p))}</b></span></div>
+    </div>`;
+}
+function paySums(list){
+  const t = { gross: 0, deductions: 0, net: 0, count: 0 };
+  PAY_FIELDS.forEach(k => { t[k] = 0; });
+  list.forEach(p => { t.count++; t.gross += Number(p.gross) || 0; t.deductions += Number(p.deductions) || 0; t.net += payslipNet(p); PAY_FIELDS.forEach(k => { t[k] += Number(p[k]) || 0; }); });
+  return t;
+}
+function renderPayslipTotals(){
+  const m = currentMonth(), t = paySums(m.payslips);
+  document.getElementById('payslipsEyebrow').textContent = t.count ? `${t.count} payslip${t.count === 1 ? '' : 's'} in ${monthLabel(data.currentMonthKey)}` : monthLabel(data.currentMonthKey);
+  document.getElementById('payslipsTotal').textContent = fmtP(t.net);
+  const parts = PAY_FIELDS.filter(k => t[k] > 0).map(k => `${PAY_NAMES[k]} ${fmtP(t[k])}`);
+  document.getElementById('payslipTotals').innerHTML = t.count ? statCards([['Gross pay', fmtP(t.gross), 'gold'], ['Deductions', fmtP(t.deductions), 'neg'], ['Take-home', fmtP(t.net), 'pos']]) +
+    (parts.length ? `<div class="pay-line">${parts.join(' · ')}</div>` : '') : '';
+  const delta = t.net - (m.payslipsAddedTotal || 0);
+  document.getElementById('payslipsSyncStatus').textContent = Math.abs(delta) < 0.005 ? 'Income is up to date with your logged payslips.' : `${fmtP(Math.abs(delta))} not yet reflected in Income.`;
+}
+function updatePayslipLive(){                                      // update figures in place, so typing never loses its place
+  currentMonth().payslips.forEach(p => {
+    const net = document.querySelector(`[data-pnet="${p.id}"]`), info = document.querySelector(`[data-pinfo="${p.id}"]`);
+    if(net) net.textContent = fmtP(payslipNet(p)); if(info) info.textContent = payInfo(p);
+  });
+  renderPayslipTotals(); renderPayYtd(); renderPayHistory();
+}
+function payYtdData(){
+  const start = startYearOf(data.currentMonthKey, 'tax'), keys = yearKeys('tax', start), list = [], months = new Set();
+  keys.forEach(k => { const m = data.months[k]; if(m) m.payslips.forEach(p => { if(Number(p.gross) > 0){ list.push(p); months.add(k); } }); });
+  return { start, label: yearLabelText('tax', start), sums: paySums(list), monthCount: months.size };
+}
+function renderPayYtd(){
+  const y = payYtdData(), t = y.sums, body = document.getElementById('payYtdBody');
+  document.getElementById('payYtdEyebrow').textContent = 'Tax year ' + y.label;
+  if(!t.count){
+    body.innerHTML = '<div class="empty">Log your payslips and the totals for the tax year appear here, ready for a tax return or to check your tax code.</div>';
+  } else {
+    const parts = PAY_FIELDS.filter(k => t[k] > 0 && k !== 'tax' && k !== 'ni').map(k => `${PAY_NAMES[k]} ${fmtP(t[k])}`);
+    let html = statCards([['Gross pay', fmtP(t.gross), 'gold'], ['Income tax', fmtP(t.tax), 'neg'], ['National Insurance', fmtP(t.ni), 'neg'], ['Take-home', fmtP(t.net), 'pos']]);
+    if(parts.length) html += `<div class="pay-line">${parts.join(' · ')}</div>`;
+    const avg = t.gross / y.monthCount;
+    let note = `Across ${y.monthCount} month${y.monthCount === 1 ? '' : 's'} (${t.count} payslip${t.count === 1 ? '' : 's'}), gross pay averages ${fmtP(avg)} a month, about ${fmtP(avg * 12)} over a year.`;
+    if(t.gross > 0 && t.tax > 0) note += ` You've paid income tax of ${Math.round(t.tax / t.gross * 100)}% of gross.`;
+    if(t.tax > 0){
+      const est = computeTax(estimatedAnnualGross(), data.taxSettings), pace = t.tax / y.monthCount * 12;
+      note += ` At this pace income tax would be about ${fmtP(pace)} a year` + (est.tax > 0 ? `, against ${fmtP(est.tax)} in your tax estimate below.` + (Math.abs(pace - est.tax) / est.tax > 0.1 ? ' That gap is worth a look: check your tax code, and whether your pay changed during the year.' : '') : '.');
+    }
+    html += `<div class="loan-block" style="padding-top:2px;">${note}</div>`;
+    body.innerHTML = html;
+  }
+  renderTaxCodeResult();
+}
+function decodeTaxCode(raw){
+  const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
+  if(!code) return null;
+  const region = code.startsWith('S') && /^S\d/.test(code) ? 'A Scottish code, so Scottish income tax rates apply. ' : (code.startsWith('C') && /^C\d/.test(code) ? 'A Welsh code (rates are the same as England). ' : '');
+  let rest = /^[SC]\d/.test(code) ? code.slice(1) : code, basis = '';
+  const em = rest.match(/(W1|M1|X)$/);
+  if(em){ basis = 'It is on an emergency (non-cumulative) basis, which usually means HMRC is still waiting for details. It normally corrects itself, or you can fix it in your personal tax account. '; rest = rest.slice(0, -em[1].length); }
+  const special = { BR:'All pay from this job is taxed at the basic rate (20%), usually because your allowance is used on another job or pension.', D0:'All pay from this job is taxed at the higher rate (40%), usually because your allowance is used elsewhere.', D1:'All pay from this job is taxed at the additional rate (45%).', NT:'No tax is taken from this income.', '0T':'You get no tax-free allowance from this job, so the tax bands apply from the first pound.' };
+  if(special[rest]) return region + basis + special[rest];
+  const k = rest.match(/^K(\d{1,4})$/);
+  if(k) return `${region}${basis}A K code means deductions (such as unpaid tax or taxable benefits) outweigh your allowances, so about £${(Number(k[1]) * 10).toLocaleString()} is added to your taxable pay.`;
+  const m = rest.match(/^(\d{1,4})([LMNTPY])$/);
+  if(!m) return `I don't recognise that code. Tax codes look like 1257L, S1257L, BR or K475.`;
+  const allowance = Number(m[1]) * 10, std = Number(data.taxSettings.allowance) || 12570, diff = allowance - std;
+  let text;
+  if(m[2] === 'L' && allowance === std) text = `✓ This is the standard code: your full ${fmtP(std)} personal allowance, with nothing extra added or taken off.`;
+  else if(m[2] === 'M' && allowance === std + 1260) text = `✓ This looks like the standard allowance plus £1,260 of marriage allowance received from a spouse or civil partner.`;
+  else if(m[2] === 'N' && allowance === std - 1260) text = `✓ This looks like the standard allowance less £1,260 given to a spouse or civil partner (marriage allowance).`;
+  else text = `This code gives about ${fmtP(allowance)} of tax-free pay, which is ${fmtP(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than the standard ${fmtP(std)}. That can be right (marriage allowance, a company car, or unpaid tax being collected), but it's worth checking with HMRC if you don't expect it.`;
+  return region + basis + text;
+}
+function renderTaxCodeResult(){
+  const el = document.getElementById('taxCodeResult'), input = document.getElementById('taxCodeInput');
+  if(document.activeElement !== input) input.value = data.taxCode || '';
+  const out = decodeTaxCode(data.taxCode);
+  el.innerHTML = out ? out : '<span style="color:var(--ink-soft);">Enter the code from your payslip and it is explained here.</span>';
+}
+document.getElementById('taxCodeInput').addEventListener('input', (e) => { data.taxCode = e.target.value.trim(); scheduleSave(); renderTaxCodeResult(); });
+function renderPayHistory(){
+  const all = [];
+  Object.keys(data.months).forEach(k => data.months[k].payslips.forEach(p => { if(Number(p.gross) > 0) all.push({ k, p }); }));
+  all.sort((a, b) => ((b.p.date || b.k + '-00') > (a.p.date || a.k + '-00')) - ((b.p.date || b.k + '-00') < (a.p.date || a.k + '-00')));
+  document.getElementById('payHistEyebrow').textContent = all.length ? `${all.length} logged` : '';
+  const box = document.getElementById('payHistory');
+  if(!all.length){ box.innerHTML = '<div class="empty">Every payslip you log, across all months, is listed here.</div>'; return; }
+  box.innerHTML = all.slice(0, payHistShown).map(({ k, p }) => `<div class="sr-row" data-pk="${k}"><div class="sr-main"><div class="sr-title">${escapeHtml(p.label || monthLabel(k) + ' payslip')}</div>
+    <div class="sr-sub">${p.date || monthLabel(k)} · gross ${fmtP(p.gross)}${p.tax > 0 ? ' · tax ' + fmtP(p.tax) : ''}</div></div><div class="sr-amt in">${fmtP(payslipNet(p))}</div></div>`).join('') +
+    (all.length > payHistShown ? `<div style="padding:10px 18px;"><button class="tax-toggle-btn" id="payHistMore">Show more (${all.length - payHistShown} left)</button></div>` : '');
+}
+document.getElementById('payHistory').addEventListener('click', (e) => {
+  if(e.target.closest('#payHistMore')){ payHistShown += 10; renderPayHistory(); return; }
+  const k = e.target.closest('[data-pk]')?.dataset.pk;
+  if(k && data.months[k]){ data.currentMonthKey = k; scheduleSave(); render(); window.scrollTo({ top: 0 }); }
+});
 function renderPayslipsPanel(){
   const m = currentMonth();
-  const tbody = document.getElementById('payslipsBody');
-  tbody.innerHTML = '';
-  if(m.payslips.length === 0){
-    tbody.innerHTML = '<tr><td colspan="4" class="empty">no payslips logged for this month yet</td></tr>';
-  } else {
-    m.payslips.forEach(row => {
-      const tr = document.createElement('tr'); tr.className = 'row';
-      tr.innerHTML = `
-        <td class="label"><input type="text" placeholder="e.g. April – 1st half" value="${escapeAttr(row.label||'')}" data-key="payslips" data-id="${row.id}" data-field="label"></td>
-        <td class="amount"><div class="amt-wrap"><input type="number" inputmode="decimal" placeholder="gross" value="${row.gross||''}" data-key="payslips" data-id="${row.id}" data-field="gross" step="any"></div></td>
-        <td class="amount"><div class="amt-wrap"><input type="number" inputmode="decimal" placeholder="deductions" value="${row.deductions||''}" data-key="payslips" data-id="${row.id}" data-field="deductions" step="any"></div></td>
-        <td class="amount" style="font-weight:700;color:var(--teal-dark);">${fmtP(payslipNet(row))}</td>
-        <td class="del"><button data-del="payslips" data-id="${row.id}" title="remove" aria-label="Remove row">✕</button></td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-  const totalNet = m.payslips.reduce((a,r) => a + payslipNet(r), 0);
-  document.getElementById('payslipsTotal').textContent = fmtP(totalNet);
-  const already = m.payslipsAddedTotal || 0;
-  const delta = totalNet - already;
-  document.getElementById('payslipsSyncStatus').textContent = Math.abs(delta) < 0.005
-    ? 'Income is up to date with your logged payslips.'
-    : `${fmtP(Math.abs(delta))} not yet reflected in Income.`;
+  document.getElementById('payslipsList').innerHTML = m.payslips.length ? m.payslips.map(payslipRowHtml).join('')
+    : '<div class="empty">No payslips logged for this month yet. Tap "Log a payslip" to add one.</div>';
+  renderPayslipTotals(); renderPayYtd(); renderPayHistory();
 }
 
+/* adding the take-home pay to Income, with a way back */
+function syncMonthPayslips(m){
+  const totalNet = m.payslips.reduce((a, r) => a + payslipNet(r), 0), already = m.payslipsAddedTotal || 0, delta = totalNet - already;
+  if(Math.abs(delta) < 0.005) return null;
+  let salaryRow = m.income.find(r => /salary/i.test(r.label)) || m.income[0], created = false;
+  if(!salaryRow){ salaryRow = { id: uid(), label: 'Salary', amount: 0 }; m.income.push(salaryRow); created = true; }
+  const prev = Number(salaryRow.amount) || 0;
+  salaryRow.amount = Math.round((prev + delta) * 100) / 100; m.payslipsAddedTotal = totalNet;
+  return { delta, salaryRow, created, prev, prevAdded: already, m };
+}
+function undoMonthSync(r){
+  r.salaryRow.amount = r.prev; r.m.payslipsAddedTotal = r.prevAdded;
+  if(r.created && r.salaryRow.amount <= 0){ const k = r.m.income.indexOf(r.salaryRow); if(k > -1) r.m.income.splice(k, 1); }
+}
 function syncPayslips(){
-  const m = currentMonth();
-  const totalNet = m.payslips.reduce((a,r) => a + payslipNet(r), 0);
-  const already = m.payslipsAddedTotal || 0;
-  const delta = totalNet - already;
-  if(Math.abs(delta) < 0.005){
-    exportStatus('Already up to date — nothing new to sync.');
-    return;
-  }
-  let salaryRow = m.income.find(r => /salary/i.test(r.label)) || m.income[0];
-  if(!salaryRow){ salaryRow = {id:uid(), label:'Salary', amount:0}; m.income.push(salaryRow); }
-  salaryRow.amount = (Number(salaryRow.amount)||0) + delta;
-  m.payslipsAddedTotal = totalNet;
-  scheduleSave();
-  render();
-  exportStatus(`Synced ${fmtP(delta)} into Income (${salaryRow.label}).`);
+  const r = syncMonthPayslips(currentMonth());
+  if(!r){ exportStatus('Already up to date — nothing new to sync.'); return; }
+  scheduleSave(); render();
+  showUndo(`Synced ${fmtP(r.delta)} into Income (${r.salaryRow.label})`, () => { undoMonthSync(r); scheduleSave(); render(); });
 }
 document.getElementById('syncPayslipsBtn').addEventListener('click', syncPayslips);
+
+/* the "Log a payslip" sheet */
+function payValues(){
+  const n = (id) => Math.round((Number(document.getElementById(id).value) || 0) * 100) / 100;
+  const v = { gross: n('payGross'), tax: n('payTax'), ni: n('payNi'), pension: n('payPension'), studentLoan: n('payStudent'), other: n('payOther') };
+  v.deductions = payDeductions(v); return v;
+}
+function updatePayNetLive(){
+  const v = payValues(), net = v.gross - v.deductions;
+  document.getElementById('payNetLive').innerHTML = v.gross > 0 ? `Take-home: <b style="color:${net >= 0 ? 'var(--teal-dark)' : '#C0432E'};">${fmtP(net)}</b> <span class="pay-info">(deductions ${fmtP(v.deductions)}, ${Math.round(v.deductions / v.gross * 100)}% of gross)</span>` : '';
+}
+function openPaySheet(){
+  const keys = sortedMonthKeys().reverse();
+  document.getElementById('payMonth').innerHTML = keys.map(k => `<option value="${k}">${monthLabel(k)}</option>`).join('');
+  document.getElementById('payMonth').value = data.currentMonthKey;
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('payDate').value = today.slice(0, 7) === data.currentMonthKey ? today : data.currentMonthKey + '-25';
+  ['payLabel','payGross','payTax','payNi','payPension','payStudent','payOther'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('paySync').checked = true; document.getElementById('payError').textContent = '';
+  updatePayNetLive();
+  document.getElementById('payBackdrop').classList.add('show');
+  setTimeout(() => document.getElementById('payGross').focus(), 80);
+}
+function savePaySheet(){
+  const v = payValues(), err = document.getElementById('payError');
+  if(!(v.gross > 0)){ err.textContent = 'Enter the gross pay, the amount before any deductions.'; return; }
+  if(v.deductions > v.gross){ err.textContent = 'The deductions add up to more than the gross pay, so please check the figures.'; return; }
+  const key = document.getElementById('payMonth').value, m = data.months[key];
+  if(!m){ err.textContent = 'Pick a month that exists in the app.'; return; }
+  const label = document.getElementById('payLabel').value.trim() || `${monthLabel(key)} payslip`;
+  const p = { id: uid(), label, date: document.getElementById('payDate').value, ...v };
+  m.payslips.push(p);
+  const synced = document.getElementById('paySync').checked ? syncMonthPayslips(m) : null;
+  scheduleSave(); render(); document.getElementById('payBackdrop').classList.remove('show');
+  showUndo(`Payslip logged${synced ? ` · ${fmtP(synced.delta)} added to income` : ''}`, () => {
+    const i = m.payslips.indexOf(p); if(i > -1) m.payslips.splice(i, 1);
+    if(synced) undoMonthSync(synced); else if((m.payslipsAddedTotal || 0) > m.payslips.reduce((a, r) => a + payslipNet(r), 0) + 0.005) { /* nothing was added for this one */ }
+    scheduleSave(); render();
+  }, 10000);
+}
+document.getElementById('logPayslipBtn').addEventListener('click', openPaySheet);
+document.getElementById('paySave').addEventListener('click', savePaySheet);
+document.getElementById('payCancel').addEventListener('click', () => document.getElementById('payBackdrop').classList.remove('show'));
+document.getElementById('closePay').addEventListener('click', () => document.getElementById('payBackdrop').classList.remove('show'));
+['payGross','payTax','payNi','payPension','payStudent','payOther'].forEach(id => document.getElementById(id).addEventListener('input', updatePayNetLive));
+document.getElementById('payDate').addEventListener('change', (e) => { const k = e.target.value.slice(0, 7); if(data.months[k]) document.getElementById('payMonth').value = k; });
 
 /* ---------- tax estimate ---------- */
 function computeTax(gross, t){
@@ -1503,18 +1786,20 @@ document.getElementById('resetTaxBands').addEventListener('click', () => {
   data.taxSettings.annualGross = keepGross;
   scheduleSave();
   renderTaxCard();
-  exportStatus('Tax bands reset to 2026/27 UK defaults.');
+  exportStatus('Tax bands reset to the current UK defaults (frozen until April 2031).');
 });
 
 /* ---------- tax year, deadlines, allowances ---------- */
 const ISA_LIMIT = 20000; // overall ISA allowance, unchanged through 2026/27 and confirmed to at least 2030/31
-const TAX_FACTS_CHECKED = 'Checked Oct 2026';
+const TAX_FACTS_CHECKED = 'Checked 30 Nov 2026, after the 28 Oct Budget';
 const TAX_FACTS = [
   ['Personal allowance', '£12,570 — reduces by £1 for every £2 of income over £100,000, gone at £125,140'],
   ['Income tax bands', '20% to £50,270 · 40% to £125,140 · 45% above'],
   ['Employee National Insurance', '8% from £12,570 to £50,270 · 2% above'],
-  ['ISA allowance', '£20,000 across all ISAs. From 6 April 2027 under-65s can put at most £12,000 of it in cash ISAs'],
+  ['ISA allowance', '£20,000 across all ISAs, and all of it can go into cash ISAs. The planned £12,000 cash cap for under-65s was cancelled in the October 2026 Budget'],
   ['Personal savings allowance', '£1,000 basic rate · £500 higher rate · £0 additional rate'],
+  ['Tax on savings interest', 'Taxed at 20% / 40% / 45% for 2026/27. From 6 April 2027 it rises to 24% / 44% / 49% (ISA interest stays tax-free)'],
+  ['Thresholds', 'Personal allowance, income tax bands and the National Insurance thresholds are frozen until April 2031 (Scotland sets its own income tax rates)'],
   ['Dividend allowance', '£500 a year'],
   ['Marriage allowance', 'Can transfer £1,260 of personal allowance to a spouse or civil partner who pays basic-rate tax'],
   ['Pension annual allowance', '£60,000 (tax relief limited to 100% of your earnings)'],
@@ -1599,7 +1884,10 @@ function renderTaxEssentials(){
   const g = estimatedAnnualGross(), t = data.taxSettings;
   const higher = Number(t.higherThreshold)||0, basic = Number(t.basicThreshold)||0;
   const psa = g > higher ? 0 : (g > basic ? 500 : 1000);
-  const rate = g > higher ? Number(t.additionalRate) : (g > basic ? Number(t.higherRate) : Number(t.basicRate));
+  // savings interest has its own rates: 24% / 44% / 49% from 6 April 2027 (the 2027/28 tax year), the normal band rates before that
+  const savingsUplift = Number(ty.label.slice(0, 4)) >= 2027;
+  const rate = savingsUplift ? (g > higher ? 49 : (g > basic ? 44 : 24))
+                             : (g > higher ? Number(t.additionalRate) : (g > basic ? Number(t.higherRate) : Number(t.basicRate)));
   const interest = Number(tr.savingsInterest)||0;
   const over = Math.max(0, interest - psa);
   document.getElementById('savResult').innerHTML = g <= 0
@@ -1609,11 +1897,54 @@ function renderTaxEssentials(){
         ? `Interest above it: <b>${fmtP(over)}</b>, which could mean roughly <b style="color:#C0432E;">${fmtP(over * rate / 100)}</b> tax at ${rate}%.`
         : `You're within it, so no tax on this interest.`);
 
-  // reference facts
+  // reference facts, worked out for you
+  renderYourNumbers({ now, ty, tr, g, t, isaLeft, psa, interest, over, savingsUplift });
+}
+
+function renderYourNumbers(c){
+  const { now, ty, tr, g, t, isaLeft, psa, interest, over, savingsUplift } = c;
+  const has = g > 0, money = (n) => fmtP(Math.round(n));
+  const allowance = Number(t.allowance) || 0, basic = Number(t.basicThreshold) || 0, higher = Number(t.higherThreshold) || 0;
+  const bR = Number(t.basicRate) || 0, hR = Number(t.higherRate) || 0, aR = Number(t.additionalRate) || 0;
+  const res = computeTax(g, t), days = daysUntil(ty.end, now);
+  const nowSave = g > higher ? aR : (g > basic ? hR : bR), nextSave = g > higher ? 49 : (g > basic ? 44 : 24);
+  const you = {};
+  if(has){
+    you['Personal allowance'] = g <= allowance
+      ? `Your income (about ${money(g)}) is within your allowance, so you'd pay no income tax on it, and ${money(allowance - g)} of the allowance goes unused.`
+      : g > 100000
+        ? `At about ${money(g)} your allowance starts to shrink (£1 lost for every £2 over £100,000), leaving roughly ${money(Math.max(0, allowance - (g - 100000) / 2))}. The tax estimate above doesn't model this.`
+        : `You use all of it: the first ${money(allowance)} of your income is tax-free, which is worth about ${money(allowance * bR / 100)} a year in tax you don't pay.`;
+    you['Income tax bands'] = g <= allowance ? `You're under the tax-free amount, so no income tax.`
+      : g <= basic ? `You're a basic-rate taxpayer (${bR}%), ${money(basic - g)} below the higher-rate line. Estimated income tax: ${money(res.tax)} a year (about ${money(res.tax / 12)} a month).`
+      : g <= higher ? `You're a higher-rate taxpayer: ${money(g - basic)} of your income is taxed at ${hR}%. Estimated income tax: ${money(res.tax)} a year (about ${money(res.tax / 12)} a month).`
+      : `You're an additional-rate taxpayer: ${money(g - higher)} of your income is taxed at ${aR}%. Estimated income tax: ${money(res.tax)} a year.`;
+    you['Employee National Insurance'] = res.ni > 0 ? `Estimated National Insurance on about ${money(g)}: ${money(res.ni)} a year (about ${money(res.ni / 12)} a month).` : '';
+    you['Personal savings allowance'] = `Yours is about ${money(psa)}. ` + (interest > 0
+      ? (over > 0 ? `Your ${money(interest)} of interest so far is ${money(over)} over it.` : `Your ${money(interest)} of interest so far is within it.`)
+      : 'Enter your interest in the allowances card above to check it.');
+    you['Tax on savings interest'] = savingsUplift ? `Your rate on interest above the allowance is ${nextSave}%.` : `Your rate on interest above the allowance is ${nowSave}% this year and ${nextSave}% from 6 April 2027.`;
+    you['Thresholds'] = g <= basic ? `You're ${money(basic - g)} below the higher-rate threshold. It's frozen, so pay rises bring you closer to it.`
+      : g <= higher ? `You're ${money(g - basic)} above the higher-rate threshold and ${money(higher - g)} below the additional-rate one.`
+      : `You're above the additional-rate threshold.`;
+    you['Marriage allowance'] = g <= allowance
+      ? `Your income is within the personal allowance, so you may be able to give £1,260 of it to a spouse or civil partner who pays basic-rate tax. That can cut their tax by up to £252.`
+      : g <= basic ? `If your spouse or civil partner earns under ${money(allowance)}, they may be able to give you £1,260 of their allowance, cutting your tax by up to £252.`
+      : `It isn't available to you at this income, because the person receiving it must be a basic-rate taxpayer.`;
+    you['Pension annual allowance'] = `The most you can pay in with tax relief is the lower of £60,000 or 100% of your earnings, so about ${money(Math.min(60000, g))} for you. Employer contributions count towards the £60,000, and it shrinks for very high earners (not modelled here).`;
+  }
+  you['ISA allowance'] = isaLeft < 0 ? `You've paid in ${money(tr.isaPaid)}, which is ${money(-isaLeft)} over the limit. Check with your provider.`
+    : `You've paid in ${money(tr.isaPaid || 0)} this tax year, leaving ${money(isaLeft)} to use in the next ${days} days.`;
+  you['Tax year'] = `${days} days left in ${ty.label}, ${Math.round((now - ty.start) / (ty.end - ty.start) * 100)}% of the year gone.`;
+
   document.getElementById('factsVerified').textContent = TAX_FACTS_CHECKED;
-  document.getElementById('taxFacts').innerHTML = TAX_FACTS.map(([k, v]) =>
-    `<div class="tax-band-row" style="align-items:flex-start;"><span class="label" style="flex:0 0 38%;font-weight:600;">${k}</span><span style="flex:1;font-size:12.5px;color:var(--ink-soft);text-align:right;">${v}</span></div>`
-  ).join('');
+  document.getElementById('taxFacts').innerHTML =
+    (has ? '' : `<div class="you-hint">Add your income in the tax estimate above and these are worked out for you.</div>`) +
+    TAX_FACTS.map(([k, v]) => `
+      <div class="fact-row">
+        <div class="fact-top"><span class="fact-k">${k}</span><span class="fact-v">${v}</span></div>
+        ${you[k] ? `<div class="you-line"><b>For you:</b> ${you[k]}</div>` : ''}
+      </div>`).join('');
 }
 document.getElementById('isaPaid').addEventListener('input', (e) => {
   data.taxTracker.isaPaid = e.target.value === '' ? 0 : Number(e.target.value);
@@ -2367,6 +2698,8 @@ function yearData(){
   const pay = hasPay ? [
     row('Gross pay', 'pay', col(m => m.payslips.reduce((a, p) => a + (Number(p.gross)||0), 0))),
     row('Deductions', 'pay', col(m => m.payslips.reduce((a, p) => a + (Number(p.deductions)||0), 0))),
+    ...['tax','ni','pension','studentLoan'].filter(f => rec.some(m => m && m.payslips.some(p => Number(p[f]) > 0)))
+      .map(f => row('– ' + PAY_NAMES[f], 'pay', col(m => m.payslips.reduce((a, p) => a + (Number(p[f])||0), 0)))),
     row('Take-home', 'pay', col(m => m.payslips.reduce((a, p) => a + (Number(p.gross)||0) - (Number(p.deductions)||0), 0)))
   ] : [];
   const cats = {};
@@ -2473,7 +2806,7 @@ async function deleteCurrentMonth(){
 document.getElementById('delMonthBtn').addEventListener('click', deleteCurrentMonth);
 
 /* ---------- transactions: browse, edit, delete ---------- */
-let txShown = 30;
+let txShown = 30, payHistShown = 10;
 const r2 = (x) => Math.round(x * 100) / 100;
 function txSourceLabel(t){ return t.source === 'manual' ? 'added by you' : t.source === 'auto' ? 'debt payment' : 'imported'; }
 function renderTxList(){
@@ -2554,6 +2887,221 @@ document.getElementById('txDelete').addEventListener('click', deleteTx);
 document.getElementById('txCancel').addEventListener('click', closeTx);
 document.getElementById('closeTx').addEventListener('click', closeTx);
 
+/* ---------- loans, contracts and mortgage planner ---------- */
+const plN = (v) => Number(v) || 0;
+// month-by-month: interest is added, then the payment (plus any extra) comes off
+function amortize(balance, apr, payment, extra, lump){
+  let bal = Math.max(0, balance - (lump || 0)), months = 0, interest = 0;
+  const out = payment + (extra || 0);
+  while(bal > 0.005 && months < 1200){
+    months++;
+    const i = bal * apr / 1200; bal += i; interest += i;
+    bal -= Math.min(out, bal);
+    if(out <= 0) break;
+  }
+  return { months, interest, finished: bal <= 0.005 };
+}
+function paymentFor(principal, apr, months){
+  if(!(months > 0)) return 0;
+  const r = apr / 1200;
+  return r === 0 ? principal / months : principal * r / (1 - Math.pow(1 + r, -months));
+}
+function presentValue(payment, apr, months){
+  const r = apr / 1200;
+  return r === 0 ? payment * months : payment * (1 - Math.pow(1 + r, -months)) / r;
+}
+// overpaying versus keeping the same money in savings, judged on the day the original loan would have ended
+function compareOverpay(balance, apr, payment, extra, lump, savePct){
+  const base = amortize(balance, apr, payment, 0, 0);
+  if(!base.finished || !(extra > 0 || lump > 0)) return null;
+  // both paths get the same money every month (payment + extra). One pays the debt as agreed and saves the rest;
+  // the other puts it all towards the debt first, then saves. Compared on the day the original loan would have ended.
+  const N = base.months, rs = savePct / 1200, r = apr / 1200, outlay = payment + extra;
+  let potA = lump, potB = 0, balA = balance, balB = Math.max(0, balance - lump);
+  for(let t = 1; t <= N; t++){
+    potA *= (1 + rs); potB *= (1 + rs);
+    if(balA > 0.005){ balA += balA * r; const pa = Math.min(payment, balA); balA -= pa; potA += outlay - pa; } else potA += outlay;
+    if(balB > 0.005){ balB += balB * r; const pb = Math.min(outlay, balB); balB -= pb; potB += outlay - pb; } else potB += outlay;
+  }
+  return { N, advantage: potB - potA };
+}
+function monthlyTakeHome(){ const g = estimatedAnnualGross(); return g > 0 ? computeTax(g, data.taxSettings).net / 12 : 0; }
+function takeHomeNote(payment){
+  const th = monthlyTakeHome();
+  return th > 0 && payment > 0 ? ` That is about ${Math.round(payment / th * 100)}% of your estimated monthly take-home pay (${fmtP(th)}).` : '';
+}
+function overpayHtml(o){
+  const money = o.money, base = amortize(o.balance, o.apr, o.payment, 0, 0);
+  if(!base.finished) return `<div class="loan-warn">At this payment the debt never clears, because it doesn't cover the interest. Any extra you add is what starts it falling.</div>`;
+  if(!(o.extra > 0 || o.lump > 0)) return '';
+  const w = amortize(o.balance, o.apr, o.payment, o.extra, o.lump), sooner = base.months - w.months, saved = base.interest - w.interest;
+  const what = (o.extra > 0 ? `${money(o.extra)} extra a month` : '') + (o.extra > 0 && o.lump > 0 ? ' plus ' : '') + (o.lump > 0 ? `a ${money(o.lump)} lump sum now` : '');
+  let html = `With ${what}: debt-free in <b>${fmtDuration(w.months)}</b> (${dateIn(w.months)}), <b>${fmtDuration(sooner)} sooner</b>` +
+    (o.apr > 0 ? `, saving about <b>${money(Math.round(saved))}</b> in interest.` : `. At 0% interest, paying early saves no interest: you're only debt-free sooner.`);
+  const cmp = compareOverpay(o.balance, o.apr, o.payment, o.extra, o.lump, o.savings);
+  if(cmp) html += `<br>Against keeping that money in savings at ${o.savings}% a year, overpaying leaves you <b style="color:${cmp.advantage >= 0 ? 'var(--teal-dark)' : '#C0432E'};">${money(Math.round(Math.abs(cmp.advantage)))} ${cmp.advantage >= 0 ? 'better' : 'worse'} off</b> by the time the original ${fmtDuration(cmp.N)} would have ended.`;
+  return html;
+}
+function optionsTableHtml(o, extras){
+  const money = o.money, base = amortize(o.balance, o.apr, o.payment, 0, 0);
+  if(!base.finished) return '';
+  const head = '<thead><tr><th>Extra a month</th><th>Debt-free</th><th>Sooner by</th><th>Interest saved</th><th>vs saving</th></tr></thead>';
+  const rows = extras.map(x => {
+    const w = amortize(o.balance, o.apr, o.payment, x, o.lump || 0), c = compareOverpay(o.balance, o.apr, o.payment, x, o.lump || 0, o.savings);
+    return `<tr><th>${money(x)}</th><td>${dateIn(w.months)}</td><td>${fmtDuration(base.months - w.months) || '–'}</td><td>${money(Math.round(base.interest - w.interest))}</td>` +
+      `<td class="${c && c.advantage >= 0 ? 'pos' : 'neg'}">${c ? (c.advantage >= 0 ? '+' : '−') + money(Math.round(Math.abs(c.advantage))) : '–'}</td></tr>`;
+  }).join('');
+  return `<div class="yr-scroll" style="padding:0 0 4px;"><table class="yr-table">${head}<tbody>${rows}</tbody></table></div>
+    <div class="tips-note" style="padding:6px 18px 12px;margin:0;">"vs saving" compares overpaying with saving the same amount at ${o.savings}% a year, on the day the original loan would have ended. Green means overpaying comes out ahead.</div>`;
+}
+function statCards(items){ return `<div class="stat-grid" style="padding:4px 18px 6px;margin-bottom:0;">${items.map(i => `<div class="stat"><div class="k">${i[0]}</div><div class="v ${i[2] || ''}">${i[1]}</div></div>`).join('')}</div>`; }
+const uniq = (arr) => [...new Set(arr)].sort((a, b) => a - b);
+
+function loanInputs(){ const L = data.planner.loan; return { amount: plN(L.amount), apr: plN(L.apr), months: plN(L.months), payment: plN(L.payment), extra: plN(L.extra), lump: plN(L.lump) }; }
+function renderLoanCalc(){
+  const i = loanInputs(), box = document.getElementById('loanResults'), savings = plN(data.planner.savingsRate);
+  if(!(i.amount > 0)){ box.innerHTML = '<div class="empty">Enter what you owe and the interest rate. Add a term or a monthly payment and the rest is worked out.</div>'; return; }
+  let payment = i.payment;
+  if(!(payment > 0)){
+    if(!(i.months > 0)){ box.innerHTML = '<div class="empty">Add either a term in months or the monthly payment.</div>'; return; }
+    payment = paymentFor(i.amount, i.apr, i.months);
+  }
+  const base = amortize(i.amount, i.apr, payment, 0, 0), o = { balance: i.amount, apr: i.apr, payment, extra: i.extra, lump: i.lump, savings, money: fmtP };
+  let html = statCards([['Monthly payment', fmtP(payment)], ['Total interest', base.finished ? fmtP(base.interest) : '–', base.interest > 0 ? 'neg' : ''],
+    ['Total you pay', base.finished ? fmtP(i.amount + base.interest) : '–'], ['Debt-free', base.finished ? dateIn(base.months) : 'never', base.finished ? '' : 'neg']]);
+  html += `<div class="loan-block">${base.finished ? `Paying ${fmtP(payment)} a month clears it in <b>${fmtDuration(base.months)}</b>.` : ''}${takeHomeNote(payment)}</div>`;
+  const ov = overpayHtml(o); if(ov) html += `<div class="loan-block"><div class="loan-result">${ov}</div></div>`;
+  const extras = uniq([0.1, 0.25, 0.5, 1].map(f => Math.max(1, Math.round(payment * f))));
+  html += `<div style="padding:4px 0 0;font-weight:600;font-size:13px;padding-left:18px;">What if you paid more?</div>` + optionsTableHtml({ ...o, lump: i.lump }, extras);
+  html += `<div style="padding:0 18px 14px;"><button class="tax-toggle-btn" data-adddebt="loan">+ Add this to my debts</button></div>`;
+  box.innerHTML = html;
+}
+
+function mortgageInputs(){ const M = data.planner.mortgage; return { price: plN(M.price), deposit: plN(M.deposit), rate: plN(M.rate), years: plN(M.years), type: M.type, extra: plN(M.extra), lump: plN(M.lump) }; }
+function renderMortgageCalc(){
+  const m = mortgageInputs(), box = document.getElementById('mortgageResults'), savings = plN(data.planner.savingsRate);
+  const loan = m.price - m.deposit, n = Math.round(m.years * 12);
+  if(!(loan > 0) || !(n > 0)){ box.innerHTML = '<div class="empty">Enter a price, a deposit smaller than the price, a rate and a term.</div>'; return; }
+  const interestOnly = m.type === 'interest', ltv = loan / m.price * 100;
+  const payment = interestOnly ? loan * m.rate / 1200 : paymentFor(loan, m.rate, n);
+  const totalInterest = interestOnly ? payment * n : payment * n - loan;
+  let html = statCards([['Mortgage', fmtP(loan)], ['Monthly payment', fmtP(payment)], ['Interest over the term', fmtP(totalInterest), 'neg'], ['Loan-to-value', ltv.toFixed(0) + '%']]);
+  html += `<div class="loan-block">${interestOnly ? `Interest-only: you'd still owe the full <b>${fmtP(loan)}</b> at the end of ${m.years} years, so you'd need a way to repay it.` : `Paying ${fmtP(payment)} a month clears it in ${m.years} years.`}${takeHomeNote(payment)}</div>`;
+  // what a rate change would do to the payment
+  const rows = [0, 1, 2].map(d => { const p = interestOnly ? loan * (m.rate + d) / 1200 : paymentFor(loan, m.rate + d, n);
+    return `<tr><th>${m.rate + d}%${d ? ` (+${d})` : ' (now)'}</th><td>${fmtP(p)}</td><td>${d ? '+' + fmtP(p - payment) : '–'}</td></tr>`; }).join('');
+  html += `<div style="font-weight:600;font-size:13px;padding:0 0 0 18px;">If the rate changes</div><div class="yr-scroll"><table class="yr-table"><thead><tr><th>Rate</th><th>Payment</th><th>Difference</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  if(interestOnly){
+    html += `<div class="loan-block">Overpayment comparisons are shown for repayment mortgages. With interest-only, any extra you pay reduces the balance, which reduces the interest.</div>`;
+  } else {
+    const o = { balance: loan, apr: m.rate, payment, extra: m.extra, lump: m.lump, savings, money: fmtP };
+    const ov = overpayHtml(o); if(ov) html += `<div class="loan-block"><div class="loan-result">${ov}</div></div>`;
+    const yearly = m.extra * 12 + m.lump, allowance = loan * 0.10;
+    if(yearly > allowance) html += `<div class="loan-warn">Overpaying about ${fmtP(yearly)} in a year is above 10% of the loan (${fmtP(allowance)}). Many fixed-rate deals allow overpayments of up to 10% a year without a charge, and charge an early repayment fee above that. Check your lender's terms.</div>`;
+    else if(yearly > 0) html += `<div class="loan-block" style="color:var(--ink-soft);">That's within 10% of the loan a year (${fmtP(allowance)}), the usual free overpayment limit on fixed-rate deals. Check your own lender's terms.</div>`;
+    html += `<div style="padding-left:18px;font-weight:600;font-size:13px;">What if you paid more?</div>` + optionsTableHtml({ ...o, lump: m.lump }, [100, 250, 500]);
+  }
+  html += `<div style="padding:0 18px 14px;"><button class="tax-toggle-btn" data-adddebt="mortgage">+ Add this to my debts</button></div>`;
+  box.innerHTML = html;
+}
+
+/* the debts you already have, with what-if overpayments */
+function debtMoney(d){ const sym = CUR_SYMBOLS[d.cur] || ''; return (n) => sym + fmt(n); }
+function planResultHtml(d){
+  const extra = plN(data.debtPlan[d.id]), money = debtMoney(d);
+  if(!(extra > 0)) return '<span style="color:var(--ink-soft);">Type an amount to see what paying more each month would do.</span>';
+  return overpayHtml({ balance: Number(d.balance) || 0, apr: Number(d.rate) || 0, payment: Number(d.minPayment) || 0, extra, lump: 0, savings: plN(data.planner.savingsRate), money });
+}
+function renderMyLoans(){
+  const debts = data.debts.filter(d => Number(d.balance) > 0), box = document.getElementById('myLoans');
+  const total = debts.reduce((a, d) => a + (toPrimary(Number(d.balance) || 0, d.cur) || 0), 0);
+  document.getElementById('mineEyebrow').textContent = debts.length ? fmtP(total) + ' owed' : '';
+  if(!debts.length){ box.innerHTML = '<div class="empty">Nothing owed right now. Add your phone contract below, or add debts on the Wealth tab.</div>'; return; }
+  box.innerHTML = debts.map(d => {
+    const money = debtMoney(d), bal = Number(d.balance) || 0, apr = Number(d.rate) || 0, min = Number(d.minPayment) || 0, base = amortize(bal, apr, min, 0, 0);
+    const line = !(min > 0) ? 'No monthly payment set yet, so there is no payoff date. Add one on the Wealth tab.'
+      : base.finished ? `Debt-free <b>${dateIn(base.months)}</b> (${fmtDuration(base.months)}) · ${apr > 0 ? money(Math.round(base.interest)) + ' interest still to come' : 'no interest to pay'}`
+      : `This payment doesn't cover the interest, so the balance never falls.`;
+    return `<div class="fin-row">
+      <div class="fin-top"><b style="flex:1;font-size:15px;">${escapeHtml(d.label || 'Debt')}</b><span class="loan-chip">${money(bal)}</span></div>
+      <div class="loan-meta">${apr}% APR · ${money(min)} a month<br>${line}</div>
+      <div class="fin-fields"><label class="wide">What if I paid more each month?<input type="number" inputmode="decimal" step="any" placeholder="0" value="${plN(data.debtPlan[d.id]) || ''}" data-plan="${d.id}"></label></div>
+      <div class="loan-result" data-planres="${d.id}">${planResultHtml(d)}</div>
+    </div>`;
+  }).join('');
+}
+function updatePlanResults(){
+  data.debts.forEach(d => { const el = document.querySelector(`[data-planres="${d.id}"]`); if(el) el.innerHTML = planResultHtml(d); });
+}
+function renderLoanInsights(){
+  const debts = data.debts.filter(d => Number(d.balance) > 0), sv = plN(data.planner.savingsRate), out = [];
+  const withRate = debts.filter(d => Number(d.rate) > 0).sort((a, b) => b.rate - a.rate);
+  if(withRate.length > 1) out.push(`Extra money saves the most on <b>${escapeHtml(withRate[0].label || 'your highest-rate debt')}</b> at ${withRate[0].rate}%. Paying the highest rate first is usually the cheapest order.`);
+  debts.filter(d => !(Number(d.rate) > 0)).forEach(d => out.push(`<b>${escapeHtml(d.label || 'Debt')}</b> is at 0%, so paying it off early saves no interest. You'd be debt-free sooner, but the money may do more elsewhere, such as a higher-rate debt or savings. Check for early-settlement terms on contracts.`));
+  withRate.filter(d => sv > Number(d.rate)).forEach(d => out.push(`You assumed your savings earn ${sv}%, which is more than the ${d.rate}% on <b>${escapeHtml(d.label || 'this debt')}</b>. Saving could beat overpaying it, though savings are taxable above your allowance and rates can change.`));
+  debts.filter(d => (Number(d.minPayment) || 0) > 0 && !amortize(Number(d.balance) || 0, Number(d.rate) || 0, Number(d.minPayment) || 0, 0, 0).finished)
+    .forEach(d => out.push(`The payment on <b>${escapeHtml(d.label || 'a debt')}</b> doesn't cover its interest, so it will never clear without paying more.`));
+  document.getElementById('loanInsights').innerHTML = out.length ? out.map(t => `<div class="you-line" style="margin-top:8px;">${t}</div>`).join('') :
+    '<div style="font-size:13px;color:var(--ink-soft);">Add your debts and a few notes appear here, such as which one to pay extra on first.</div>';
+}
+function contractBalance(){ const c = data.planner.contract; return presentValue(plN(c.payment), plN(c.apr), plN(c.months)); }
+function renderContractPreview(){
+  const c = data.planner.contract, el = document.getElementById('contractPreview');
+  if(!(plN(c.payment) > 0 && plN(c.months) > 0)){ el.textContent = 'Enter the monthly payment and how many months are left.'; return; }
+  el.innerHTML = `That's about <b>${fmtP(contractBalance())}</b> still to pay` + (plN(c.apr) > 0 ? ` at ${plN(c.apr)}% APR.` : ` (${fmtP(plN(c.payment))} × ${plN(c.months)} months, no interest).`);
+}
+function addDebtRow(label, balance, rate, payment){
+  data.debts.push({ id: uid(), label, balance: Math.round(balance * 100) / 100, rate, minPayment: Math.round(payment * 100) / 100,
+    cur: data.primaryCurrency || '£', appliedMonth: sortedMonthKeys().pop() || '' });
+  scheduleSave(); render(); exportStatus('Added to your debts on the Wealth tab.');
+}
+function setPl(path, value){
+  const [a, b] = path.split('.');
+  if(b) data.planner[a][b] = value; else data.planner[a] = value;
+}
+function getPl(path){ const [a, b] = path.split('.'); return b ? data.planner[a][b] : data.planner[a]; }
+function renderLoans(){
+  if(!data) return;
+  const sec = ['mine', 'loan', 'mortgage'].includes(data.planner.sec) ? data.planner.sec : 'mine';
+  document.querySelectorAll('#loanSeg button').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+  document.getElementById('loanSecMine').style.display = sec === 'mine' ? '' : 'none';
+  document.getElementById('loanSecLoan').style.display = sec === 'loan' ? '' : 'none';
+  document.getElementById('loanSecMortgage').style.display = sec === 'mortgage' ? '' : 'none';
+  document.querySelectorAll('#panel-loans [data-pl]').forEach(el => { if(document.activeElement !== el) el.value = getPl(el.dataset.pl) ?? ''; });
+  renderMyLoans(); renderLoanInsights(); renderContractPreview(); renderLoanCalc(); renderMortgageCalc();
+}
+document.getElementById('loanSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-sec]'); if(!b) return;
+  data.planner.sec = b.dataset.sec; scheduleSave(); renderLoans(); window.scrollTo({ top: 0 });
+});
+document.getElementById('panel-loans').addEventListener('input', (e) => {
+  const path = e.target.dataset.pl, id = e.target.dataset.plan;
+  if(path){
+    setPl(path, e.target.value); scheduleSave();
+    renderLoanCalc(); renderMortgageCalc(); renderContractPreview();
+    if(path === 'savingsRate'){ updatePlanResults(); renderLoanInsights(); }
+  } else if(id){
+    data.debtPlan[id] = e.target.value === '' ? 0 : Number(e.target.value); scheduleSave();
+    const el = document.querySelector(`[data-planres="${id}"]`), d = data.debts.find(x => x.id === id);
+    if(el && d) el.innerHTML = planResultHtml(d);
+  }
+});
+document.getElementById('panel-loans').addEventListener('click', (e) => {
+  const kind = e.target.closest('[data-adddebt]')?.dataset.adddebt;
+  if(kind === 'loan'){
+    const i = loanInputs(), payment = i.payment > 0 ? i.payment : paymentFor(i.amount, i.apr, i.months);
+    if(i.amount > 0 && payment > 0) addDebtRow('Loan', i.amount, i.apr, payment);
+  } else if(kind === 'mortgage'){
+    const m = mortgageInputs(), loan = m.price - m.deposit, n = Math.round(m.years * 12);
+    if(loan > 0 && n > 0) addDebtRow('Mortgage', loan, m.rate, m.type === 'interest' ? loan * m.rate / 1200 : paymentFor(loan, m.rate, n));
+  }
+});
+document.getElementById('addContractBtn').addEventListener('click', () => {
+  const c = data.planner.contract;
+  if(!(plN(c.payment) > 0 && plN(c.months) > 0)){ document.getElementById('contractPreview').textContent = 'Enter the monthly payment and the months left first.'; return; }
+  addDebtRow((c.label || '').trim() || 'Contract', contractBalance(), plN(c.apr), plN(c.payment));
+});
+
 function renderTrends(){
   renderYearView();
   const keys = sortedMonthKeys();
@@ -2628,6 +3176,7 @@ function render(){
   renderTrends();
   renderBillsPanel();
   renderTxList();
+  renderLoans();
   renderBackupUI();
   if(!fxSessionChecked){ fxSessionChecked = true; maybeAutoRefreshRates(); }
 }
@@ -2646,6 +3195,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn => {
     if(btn.dataset.tab === 'overview') renderOverview();
     if(btn.dataset.tab === 'payslips'){ renderPayslipsPanel(); renderTaxCard(); renderTaxEssentials(); }
     if(btn.dataset.tab === 'assets') renderGoalsPanel();   // savings entered on Budget may have moved a linked goal
+    if(btn.dataset.tab === 'loans') renderLoans();
     if(btn.dataset.tab === 'trends') renderTrends();
   });
 });
@@ -2657,10 +3207,11 @@ document.addEventListener('input', (e) => {
     const arr = k === 'assets' ? data.assets : k === 'debts' ? data.debts : k === 'goals' ? data.goals : k === 'bills' ? data.bills : currentMonth()[k];
     const row = arr.find(r => r.id === t.dataset.id);
     if(!row) return;
-    const numericFields = ['amount','limit','gross','deductions','balance','rate','minPayment','target','saved','day','month'];
+    const numericFields = ['amount','limit','gross','deductions','balance','rate','minPayment','target','saved','day','month','tax','ni','pension','studentLoan','other'];
     row[t.dataset.field] = numericFields.includes(t.dataset.field) ? (t.value===''?0:Number(t.value)) : t.value;
     if(k === 'debts'){ renderNetWorth(); renderDebtSummary(); if(t.dataset.field === 'cur'){ renderFxRows(); if(data.fxAuto) fetchLiveRates(); } scheduleSave(); return; }
     if(k === 'goals'){ if(t.dataset.field === 'link') renderGoalsPanel(); else updateGoalProgress(); scheduleSave(); return; }
+    if(k === 'payslips'){ row.deductions = payDeductions(row); updatePayslipLive(); scheduleSave(); return; }   // update in place: no rebuild, so the cursor stays put
     if(k === 'bills'){
       if(t.dataset.field === 'freq') renderBillsPanel(); else { renderBillsSummary(); renderBillsDue(); }
       scheduleSave(); return;
@@ -2782,6 +3333,9 @@ document.getElementById('csvBtn').addEventListener('click', () => {
   rows.push([]);
   rows.push(['Debt','Currency','Balance','APR %','Minimum per month']);
   data.debts.forEach(r => rows.push([r.label, r.cur, r.balance, r.rate, r.minPayment]));
+  rows.push([]);
+  rows.push(['Payslip month','Pay date','Name','Gross','Income tax','National Insurance','Pension','Student loan','Other','Take-home']);
+  sortedMonthKeys().forEach(k => data.months[k].payslips.forEach(p => rows.push([monthLabel(k), p.date, p.label, p.gross, p.tax, p.ni, p.pension, p.studentLoan, p.other, payslipNet(p)])));
   rows.push([]);
   rows.push(['Bill','Amount','Due day','Repeats']);
   data.bills.forEach(r => rows.push([r.label, r.amount, r.day, r.freq]));
@@ -3314,7 +3868,7 @@ if('serviceWorker' in navigator){
     }, 150);
   });
   // tap outside a sheet (or press Escape) to close it
-  ['settingsBackdrop','importBackdrop','searchBackdrop','quickBackdrop','txBackdrop'].forEach(id => {
+  ['settingsBackdrop','importBackdrop','searchBackdrop','quickBackdrop','txBackdrop','payBackdrop'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('click', (e) => { if(e.target === el) el.classList.remove('show'); });
   });
@@ -3327,7 +3881,7 @@ if('serviceWorker' in navigator){
 (function collapsibleCards(){
   const KEY = 'ledger-ui-collapsed';
   let saved = {}; try{ saved = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
-  const DEFAULT_COLLAPSED = ['know-your-numbers', 'recent-snapshots', 'transactions'];   // reference material starts folded away
+  const DEFAULT_COLLAPSED = ['recent-snapshots', 'transactions'];   // reference material starts folded away
   document.querySelectorAll('.panel .card').forEach(card => {
     const head = Array.from(card.children).find(c => c.classList.contains('card-head'));
     if(!head) return;
